@@ -46,16 +46,26 @@
     const completeReplayBtn = document.getElementById("complete-replay-btn");
     const completeNextBtn = document.getElementById("complete-next-btn");
     const completeMenuBtn = document.getElementById("complete-menu-btn");
+    const pauseOverlay = document.getElementById("pause-overlay");
+    const pauseSubtitle = document.getElementById("pause-subtitle");
+    const pauseScore = document.getElementById("pause-score");
+    const pauseRemaining = document.getElementById("pause-remaining");
+    const pauseWater = document.getElementById("pause-water");
+    const pauseResumeBtn = document.getElementById("pause-resume-btn");
+    const pauseRestartBtn = document.getElementById("pause-restart-btn");
+    const pauseGuideBtn = document.getElementById("pause-guide-btn");
+    const pauseMenuBtn = document.getElementById("pause-menu-btn");
     const waterAlertToast = document.getElementById("water-alert-toast");
 
     const appState = stateApi.createInitialState();
     appState.progress = progressApi.loadProgress();
     let waterAlertTimer = 0;
 
-    function showWaterAlert(message, duration) {
+    function showWaterAlert(message, duration, variant) {
       waterAlertTimer = duration || 2.4;
       if (waterAlertToast) {
         waterAlertToast.textContent = message;
+        waterAlertToast.classList.toggle("is-info", variant === "info");
         waterAlertToast.classList.remove("is-hidden");
       }
     }
@@ -65,6 +75,7 @@
       waterAlertTimer = Math.max(0, waterAlertTimer - dt);
       if (waterAlertTimer === 0 && waterAlertToast) {
         waterAlertToast.classList.add("is-hidden");
+        waterAlertToast.classList.remove("is-info");
       }
     }
     const heldKeys = new Set();
@@ -305,6 +316,33 @@
       renderer.render(ctx, appState);
     }
 
+    function updatePauseUI() {
+      const inPlaying = appState.screen === "playing";
+      const ended = Boolean(
+        appState.completion && (appState.completion.completed || appState.completion.failed)
+      );
+      const showPause = inPlaying && !appState.running && !ended;
+      if (!pauseOverlay) return;
+
+      pauseOverlay.classList.toggle("is-hidden", !showPause);
+      pauseOverlay.setAttribute("aria-hidden", String(!showPause));
+      if (!showPause) return;
+
+      const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
+      if (pauseSubtitle) {
+        pauseSubtitle.textContent = `Level ${activeLevel.number} · ${activeLevel.name}`;
+      }
+      if (pauseScore) {
+        pauseScore.textContent = (appState.score ? appState.score.current : 0).toLocaleString();
+      }
+      if (pauseRemaining) {
+        pauseRemaining.textContent = scoringApi.formatTime(appState.remainingTime);
+      }
+      if (pauseWater) {
+        pauseWater.textContent = `${Math.round(appState.water.level)}%`;
+      }
+    }
+
     function syncHeaderAndHud() {
       const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
       const inPlaying = appState.screen === "playing";
@@ -319,6 +357,7 @@
         hud.update(appState);
       }
       updateTutorialUI();
+      updatePauseUI();
       updateCompletionUI();
 
       levelValue.textContent = `${activeLevel.number} · ${activeLevel.name}`;
@@ -529,17 +568,15 @@
         return;
       }
 
-      // Allow responsive keyboard angle adjustments and feedback decay even while paused.
       const runEnded = Boolean(
         appState.completion && (appState.completion.completed || appState.completion.failed)
       );
-      if (!runEnded) {
-        applyKeyboardRotorInput(dt);
-      }
       rotorsApi.decayRotorFeedback(appState.rotors, dt);
       updateWaterAlert(dt);
 
       if (!appState.running || runEnded) return;
+
+      applyKeyboardRotorInput(dt);
 
       appState.deltaTime = dt;
       appState.elapsedTime += dt;
@@ -572,16 +609,39 @@
 
     function togglePause() {
       if (appState.screen !== "playing") return;
+      const ended = Boolean(
+        appState.completion && (appState.completion.completed || appState.completion.failed)
+      );
+      if (ended) return;
+
       appState.running = !appState.running;
+      heldKeys.clear();
+      dragState = null;
+      canvas.style.cursor = "";
       syncHeaderAndHud();
       renderer.render(ctx, appState);
+      if (!appState.running && pauseResumeBtn) {
+        pauseResumeBtn.focus({ preventScroll: true });
+      }
     }
 
     function resetSimulation() {
       if (appState.screen !== "playing") return;
-      stateApi.resetState(appState);
+      // Clear active input and pointer drag state immediately.
+      heldKeys.clear();
+      shiftHeld = false;
+      dragState = null;
+      appState.hoveredRotorIndex = -1;
+      canvas.style.cursor = "";
+
+      // Reset rotor angles, water levels, wind conditions, cable sway, score & timer.
+      stateApi.resetRunState(appState);
+      renderer.resizeCanvas(canvas, ctx, appState);
       windApi.recalculateReadings(appState);
       appState.wind.gustPeak = appState.wind.speed;
+      appState.running = true;
+
+      showWaterAlert("↺ Level restarted — rotors, water & wind reset.", 1.9, "info");
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
@@ -713,6 +773,11 @@
     togglePauseBtn.addEventListener("click", togglePause);
     resetBtn.addEventListener("click", resetSimulation);
 
+    if (pauseResumeBtn) pauseResumeBtn.addEventListener("click", togglePause);
+    if (pauseRestartBtn) pauseRestartBtn.addEventListener("click", resetSimulation);
+    if (pauseGuideBtn) pauseGuideBtn.addEventListener("click", () => openInstructions("playing"));
+    if (pauseMenuBtn) pauseMenuBtn.addEventListener("click", () => setScreen("menu"));
+
     tutorialDismissBtn.addEventListener("click", () => {
       appState.tutorial.dismissed = true;
       syncHeaderAndHud();
@@ -753,6 +818,18 @@
 
       if (appState.screen !== "playing") return;
 
+      if (event.code === "Space" || event.code === "KeyP") {
+        event.preventDefault();
+        togglePause();
+        return;
+      }
+      if (event.code === "KeyR") {
+        resetSimulation();
+        return;
+      }
+
+      if (!appState.running) return;
+
       if (/^Digit[1-9]$/.test(event.code)) {
         const idx = Number(event.code.replace("Digit", "")) - 1;
         if (idx < appState.rotors.length) {
@@ -781,11 +858,6 @@
           event.preventDefault();
         }
         heldKeys.add(event.code);
-      } else if (event.code === "Space") {
-        event.preventDefault();
-        togglePause();
-      } else if (event.code === "KeyR") {
-        resetSimulation();
       }
     });
 

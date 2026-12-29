@@ -39,8 +39,8 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
   - **Mouse**: Drag horizontally on a tower rotor (`Shift` for fine precision), scroll the **mouse wheel** (`Shift` for larger steps), **double-click** a rotor to reset to `0°`, or use the HUD **range slider**, **`−`/`+`** buttons, and **`0°`** button.
 - **Equalize Gauges**: Watch the `▲` (too high) / `▼` (too low) hints on each tower badge and tune angles until the spread (`Δ`) across `T1`, `T2`, and `T3` stays within the level tolerance.
 - **Guide** (during play): Open the illustrated instructions overlay and return straight back to your run.
-- **Space** or **Pause / Resume**: Toggle the simulation loop while playing (angles, wind readings, equalization, and visual sheave feedback remain active while paused).
-- **R** or **Reset**: Reset the current run.
+- **Space** / **P** or **Pause / Resume**: Open/close the interactive Pause overlay (`Resume`, `Restart Level`, `Guide`, `Main Menu`).
+- **R** or **Restart**: Instant restart — resets all rotor angles, water levels, wind conditions, cable sway, score, and remaining time immediately.
 - **Esc** or **Menu**: Return to the previous screen / main menu.
 
 ## Implemented Phases
@@ -65,3 +65,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 18 — Crosswind & Cable Sway**: Predictable repeatable crosswind cycle (`computeCrosswindForce`) scaled by level difficulty (`Easy: 0.25 / 16s`, `Medium: 0.56 / 14s`, `Hard: 0.80 / 12s`, `Extreme: 1.00 / 10s`), live `Crosswind: Calm / Building / Gust Peak / Easing` HUD bar, dashed equilibrium cable reference line during noticeable sway, and 35% sway damping when equalized.
 - **Phase 19 — Rising Water System**: Dedicated `js/water.js` module driving strict 10-second floodwater surges across Levels 4–6, single-source-of-truth waterline & lever elevation math, direct lower-lever hit-testing (dry levers can be dragged directly; submerged levers are strictly blocked), locked-control toast alerts, and `LOCKED` canvas flashes.
 - **Phase 20 — Score & Timer**: Per-level countdown timer (`90s / 100s / 110s / 60s / 70s / 80s`) with amber/red low-time cues and timeout failure modal, live equalization hold scoring (`+pts/s` scaled by accuracy & tightness), full stage-clear breakdown (`Clear + Accuracy + Precision + Time + Hold`), 1–3 star rating, and persistent `bestScore`/`bestStars`/total points on the main menu.
+- **Phase 21 — Pause & Restart**: Interactive frosted Pause overlay (`Resume`, `Restart Level`, `Guide`, `Main Menu`) with live `Score / Time Left / Water` snapshot, `P` and `Space` pause/resume shortcuts, and instant `R` / **Restart** reset that cleanly restores all rotor angles, water levels, unlocked levers, wind conditions, cable sway, timer, and score in one frame.

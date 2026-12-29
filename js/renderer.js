@@ -1263,21 +1263,8 @@
     ctx.restore();
   }
 
-  function drawOverlay(ctx, width, height, state) {
-    const { COLORS } = CONFIG;
-
-    if (state.screen === "playing" && !state.running) {
-      ctx.save();
-      ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = COLORS.textPrimary;
-      ctx.font = '700 22px system-ui, -apple-system, "Segoe UI", sans-serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("PAUSED", width / 2, height / 2);
-      ctx.restore();
-    }
+  function drawOverlay() {
+    // Pause, completion, and HUD overlays are rendered as interactive DOM layers.
   }
 
   function render(ctx, state) {

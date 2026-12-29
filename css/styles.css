@@ -484,6 +484,36 @@ body {
   z-index: 3;
 }
 
+.water-alert-toast.is-info {
+  background: rgba(8, 47, 73, 0.92);
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #e0f2fe;
+}
+
+/* Interactive Pause Overlay */
+.menu-card--pause {
+  max-width: 460px;
+}
+
+.pause-snapshot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.pause-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pause-hint {
+  margin-top: 14px;
+  font-size: 0.76rem;
+  color: #94a3b8;
+}
+
 /* Separate Per-Tower Wind Gauges Strip */
 .hud-tower-gauges {
   position: absolute;
