@@ -19,13 +19,16 @@
         dpr: 1,
       },
 
+      // Cached procedural layout for stations, towers, terrain, and cables
+      environment: null,
+
       // Placeholder domain entities for upcoming phases
       wind: {
         speed: 0,
         direction: 0,
       },
       gondola: {
-        progress: 0.5,
+        progress: 0.375,
         swayAngle: 0,
       },
       anemometer: {
@@ -39,6 +42,7 @@
     fresh.viewport.width = state.viewport.width;
     fresh.viewport.height = state.viewport.height;
     fresh.viewport.dpr = state.viewport.dpr;
+    fresh.environment = state.environment;
     fresh.running = state.running;
     Object.assign(state, fresh);
   }

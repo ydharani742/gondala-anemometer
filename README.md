@@ -1,6 +1,6 @@
 # Gondola Anemometer
 
-Phase 1 foundation for the **Gondola Anemometer** project using vanilla HTML, CSS, and JavaScript.
+Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, and JavaScript.
 
 ## Project Structure
 
@@ -10,9 +10,10 @@ Phase 1 foundation for the **Gondola Anemometer** project using vanilla HTML, CS
 ├── css/
 │   └── styles.css      # Layout, theme tokens, and responsive styling
 ├── js/
-│   ├── config.js       # Shared constants (delta clamp, DPR cap, color palette)
+│   ├── config.js       # Shared constants, alpine color palette, terrain & tramway layout
+│   ├── environment.js  # Terrain, station, tower, and sagged cable geometry helpers
 │   ├── state.js        # Initial state factory and reset helper
-│   ├── renderer.js     # HiDPI canvas sizing and 2D rendering layer
+│   ├── renderer.js     # HiDPI canvas sizing and layered 2D scene rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta time
 │   └── main.js         # Entry point, update/render wiring, and input handlers
 └── README.md
@@ -27,9 +28,7 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Space** or **Pause / Resume** button: Toggle the simulation loop
 - **R** or **Reset** button: Reset elapsed time, frame counter, and state
 
-## Phase 1 Scope
+## Implemented Phases
 
-- Responsive, HiDPI-aware HTML5 `<canvas>` setup
-- Decoupled `requestAnimationFrame` main game loop with clamped `dt` and smoothed FPS readout
-- Placeholder alpine scene, cable, gondola silhouette, and rotating anemometer cups driven by `update(dt)`
-- Clean module namespace (`window.GondolaApp`) ready for future phases (wind physics, anemometer telemetry, and gameplay)
+- **Phase 1 — Core Structure**: Responsive HiDPI HTML5 `<canvas>`, decoupled `requestAnimationFrame` loop with clamped `dt`, FPS counter, and Pause/Reset controls.
+- **Phase 2 — Mountain Environment**: Clear daytime alpine sky with subtle clouds and layered snow-capped peaks, sloped foreground terrain with conifers, `VALLEY` and `SUMMIT` terminals, three steel lattice tramway towers (`T1`–`T3`), and dual connecting cables (track and haul) with quadratic catenary sag.
