@@ -5,6 +5,38 @@
 
   const { CONFIG, environment: envApi, rotors: rotorsApi, water: waterApi } = global.GondolaApp;
 
+  // Offscreen cache for static terrain/station/tower layers (rebuilt only on resize or level change).
+  let bgCache = null;
+  let bgCacheKey = "";
+
+  function getBgCache(width, height, dpr, env, state) {
+    const key = `${width}x${height}@${dpr}:${state.selectedLevelId}`;
+    if (bgCache && bgCacheKey === key) return bgCache;
+
+    if (!bgCache) {
+      bgCache = document.createElement("canvas");
+    }
+    bgCache.width = Math.round(width * dpr);
+    bgCache.height = Math.round(height * dpr);
+    const bctx = bgCache.getContext("2d");
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    drawSky(bctx, width, height, env, state);
+    drawFarMountains(bctx, width, height, env);
+    drawMidRidge(bctx, width, height, env);
+    drawForegroundSlope(bctx, width, height, env);
+    drawTrees(bctx, env);
+    for (const station of env.stations) {
+      drawStation(bctx, station);
+    }
+    for (const tower of env.towers) {
+      drawTower(bctx, tower);
+    }
+
+    bgCacheKey = key;
+    return bgCache;
+  }
+
   function getActiveLevel(state) {
     const levels = CONFIG.LEVELS || [];
     return levels.find((l) => l.id === state.selectedLevelId) || levels[0];
@@ -1352,28 +1384,20 @@
   }
 
   function render(ctx, state) {
-    const { width, height } = state.viewport;
+    const { width, height, dpr } = state.viewport;
     if (width <= 0 || height <= 0) return;
 
     if (!state.environment) {
       state.environment = envApi.buildEnvironment(width, height, getActiveTowerDefs(state));
+      bgCacheKey = "";
     }
     const env = state.environment;
 
     ctx.clearRect(0, 0, width, height);
-    drawSky(ctx, width, height, env, state);
-    drawWindStreaks(ctx, width, height, state);
-    drawFarMountains(ctx, width, height, env);
-    drawMidRidge(ctx, width, height, env);
-    drawForegroundSlope(ctx, width, height, env);
-    drawTrees(ctx, env);
+    const cachedBg = getBgCache(width, height, dpr || 1, env, state);
+    ctx.drawImage(cachedBg, 0, 0, width, height);
 
-    for (const station of env.stations) {
-      drawStation(ctx, station);
-    }
-    for (const tower of env.towers) {
-      drawTower(ctx, tower);
-    }
+    drawWindStreaks(ctx, width, height, state);
     drawCablesAndSheaves(ctx, env, state);
     drawControlLevers(ctx, env, state);
     drawRisingWater(ctx, width, height, state);
