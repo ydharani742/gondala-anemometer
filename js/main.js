@@ -30,6 +30,7 @@
     const tutorialBody = document.getElementById("tutorial-body");
     const tutorialDismissBtn = document.getElementById("tutorial-dismiss-btn");
     const completeOverlay = document.getElementById("complete-overlay");
+    const completeEyebrow = document.getElementById("complete-eyebrow");
     const completeTitle = document.getElementById("complete-title");
     const completeSubtitle = document.getElementById("complete-subtitle");
     const completeTime = document.getElementById("complete-time");
@@ -138,20 +139,33 @@
     function updateCompletionUI() {
       const comp = appState.completion;
       const inPlaying = appState.screen === "playing";
-      const show = inPlaying && Boolean(comp && comp.completed);
+      const ended = Boolean(comp && (comp.completed || comp.failed));
+      const show = inPlaying && ended;
       completeOverlay.classList.toggle("is-hidden", !show);
       completeOverlay.setAttribute("aria-hidden", String(!show));
       if (!show) return;
 
       const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
       const nextIndex = CONFIG.LEVELS.findIndex((l) => l.id === activeLevel.id) + 1;
-      const hasNext = nextIndex > 0 && nextIndex < CONFIG.LEVELS.length;
+      const hasNext = comp.completed && nextIndex > 0 && nextIndex < CONFIG.LEVELS.length;
 
-      completeTitle.textContent = `Level ${activeLevel.number} Complete!`;
-      completeSubtitle.textContent = `${activeLevel.name} gauges held equalized for ${(appState.equalization.holdGoal || 3).toFixed(1)}s.`;
+      if (completeEyebrow) {
+        completeEyebrow.textContent = comp.failed ? "Controls Submerged" : "Stage Cleared";
+        completeEyebrow.className = comp.failed
+          ? "menu-eyebrow menu-eyebrow--danger"
+          : "menu-eyebrow menu-eyebrow--success";
+      }
+
+      completeTitle.textContent = comp.failed
+        ? `Level ${activeLevel.number} Flooded`
+        : `Level ${activeLevel.number} Complete!`;
+      completeSubtitle.textContent = comp.failed
+        ? comp.reason || "Rising water submerged all lower control levers before equalization."
+        : `${activeLevel.name} gauges held equalized for ${(appState.equalization.holdGoal || 3).toFixed(1)}s.`;
       completeTime.textContent = formatClock(comp.time);
       completeAccuracy.textContent = `${comp.accuracy}%`;
       completeSpread.textContent = `Δ ${comp.spread.toFixed(1)}`;
+      completeReplayBtn.textContent = comp.failed ? "Retry Level" : "Replay";
       completeNextBtn.classList.toggle("is-hidden", !hasNext);
       if (hasNext) {
         completeNextBtn.textContent = `Next: Level ${CONFIG.LEVELS[nextIndex].number}`;
@@ -159,9 +173,25 @@
     }
 
     function triggerLevelComplete() {
-      if (appState.completion.completed) return;
+      if (appState.completion.completed || appState.completion.failed) return;
       appState.completion = {
         completed: true,
+        failed: false,
+        reason: "",
+        time: appState.elapsedTime,
+        accuracy: appState.wind.accuracy ?? 100,
+        spread: appState.equalization.spread,
+      };
+      syncHeaderAndHud();
+      renderer.render(ctx, appState);
+    }
+
+    function triggerLevelFailed(reason) {
+      if (appState.completion.completed || appState.completion.failed) return;
+      appState.completion = {
+        completed: false,
+        failed: true,
+        reason,
         time: appState.elapsedTime,
         accuracy: appState.wind.accuracy ?? 100,
         spread: appState.equalization.spread,
@@ -191,6 +221,8 @@
         statusValue.textContent = "Menu";
       } else if (appState.screen === "instructions") {
         statusValue.textContent = "Instructions";
+      } else if (appState.completion && appState.completion.failed) {
+        statusValue.textContent = "Flooded";
       } else if (appState.completion && appState.completion.completed) {
         statusValue.textContent = "Complete";
       } else {
@@ -326,6 +358,56 @@
 
       const swayAmp = level.previewSwayAmp * (0.75 + 0.35 * Math.max(0, gustFactor)) * eqDamp;
       appState.gondola.swayAngle = Math.sin(t * level.previewSwayFreq) * swayAmp;
+
+      // Rising floodwater every 10 seconds on Level 4+ submerges lower control levers.
+      const water = appState.water;
+      if (water.risingActive) {
+        const maxWater = level.maxWaterLevel || 100;
+        if (water.surgeFlash > 0) {
+          water.surgeFlash = Math.max(0, water.surgeFlash - dt * 1.4);
+        }
+
+        if (water.targetLevel < maxWater) {
+          water.nextSurgeIn -= dt;
+          if (water.nextSurgeIn <= 0) {
+            water.surgeCount += 1;
+            water.targetLevel = Math.min(maxWater, water.targetLevel + water.riseStep);
+            water.nextSurgeIn += water.riseInterval;
+            water.surgeFlash = 1;
+          }
+        } else {
+          water.nextSurgeIn = 0;
+        }
+
+        // Smoothly rise toward the latest surge height.
+        const riseRate = Math.max(6, water.riseStep * 1.4);
+        if (water.level < water.targetLevel) {
+          water.level = Math.min(water.targetLevel, water.level + riseRate * dt);
+        }
+
+        // Check each tower's lower control lever against the live waterline.
+        let submergedCount = 0;
+        for (const rotor of appState.rotors) {
+          if (rotor.leverThreshold !== null && water.level >= rotor.leverThreshold) {
+            if (!rotor.submerged) {
+              rotor.submerged = true;
+              rotor.lockedFlash = 1;
+            }
+            submergedCount += 1;
+          }
+        }
+
+        // If every lever is submerged and gauges aren't equalized, the run floods out.
+        if (
+          appState.rotors.length > 0 &&
+          submergedCount === appState.rotors.length &&
+          !(appState.equalization && appState.equalization.isEqualized)
+        ) {
+          triggerLevelFailed(
+            "Rising water submerged all four lower control levers before the gauges were equalized."
+          );
+        }
+      }
     }
 
     function update(dt, rawDt) {
@@ -356,12 +438,15 @@
       }
 
       // Allow responsive keyboard angle adjustments and feedback decay even while paused.
-      if (!(appState.completion && appState.completion.completed)) {
+      const runEnded = Boolean(
+        appState.completion && (appState.completion.completed || appState.completion.failed)
+      );
+      if (!runEnded) {
         applyKeyboardRotorInput(dt);
       }
       rotorsApi.decayRotorFeedback(appState.rotors, dt);
 
-      if (!appState.running || (appState.completion && appState.completion.completed)) return;
+      if (!appState.running || runEnded) return;
 
       appState.deltaTime = dt;
       appState.elapsedTime += dt;

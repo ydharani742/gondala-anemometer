@@ -80,13 +80,22 @@
       },
       completion: {
         completed: false,
+        failed: false,
+        reason: "",
         time: 0,
         accuracy: 100,
         spread: 0,
       },
       water: {
         level: initialLevel.initialWater,
+        targetLevel: initialLevel.initialWater,
         slosh: 0,
+        risingActive: Boolean(initialLevel.risingWater),
+        riseInterval: initialLevel.waterRiseInterval || 10.0,
+        riseStep: initialLevel.waterRiseStep || 18,
+        nextSurgeIn: initialLevel.waterRiseInterval || 10.0,
+        surgeCount: 0,
+        surgeFlash: 0,
       },
       gondola: {
         progress: 0.375,
@@ -141,12 +150,21 @@
     };
     state.completion = {
       completed: false,
+      failed: false,
+      reason: "",
       time: 0,
       accuracy: 100,
       spread: 0,
     };
     state.water.level = level.initialWater;
+    state.water.targetLevel = level.initialWater;
     state.water.slosh = 0;
+    state.water.risingActive = Boolean(level.risingWater);
+    state.water.riseInterval = level.waterRiseInterval || 10.0;
+    state.water.riseStep = level.waterRiseStep || 18;
+    state.water.nextSurgeIn = level.waterRiseInterval || 10.0;
+    state.water.surgeCount = 0;
+    state.water.surgeFlash = 0;
     state.gondola.progress = level.gondolaProgress !== undefined ? level.gondolaProgress : 0.375;
     state.gondola.swayAngle = 0;
     state.cableSway = {

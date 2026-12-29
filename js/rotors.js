@@ -17,6 +17,20 @@
    */
   function setRotorAngle(rotor, targetDeg) {
     const { minTilt, maxTilt } = CONFIG.ROTORS;
+    if (rotor && rotor.submerged) {
+      rotor.lockedFlash = 1;
+      rotor.changeFlash = 0;
+      return {
+        angle: rotor.tiltAngle,
+        delta: 0,
+        clamped: true,
+        locked: true,
+        hitMin: false,
+        hitMax: false,
+        atLimit: false,
+      };
+    }
+
     const prev = rotor ? rotor.tiltAngle : targetDeg;
     const clamped = clampTilt(targetDeg);
     const actualDelta = clamped - prev;
@@ -93,6 +107,10 @@
         deviation: 0,
         changeFlash: 0, // 0..1 glow pulse when adjusted
         limitFlash: 0, // 0..1 amber flash when hitting -60/+60 stop
+        lockedFlash: 0, // 0..1 red/cyan flash when trying to move a submerged lever
+        leverThreshold:
+          typeof tower.leverThreshold === "number" ? tower.leverThreshold : null,
+        submerged: false,
         changeDir: 0, // -1 / 0 / +1
         lastDeltaDeg: 0,
         deltaBadgeTimer: 0,
@@ -121,6 +139,9 @@
       }
       if (rotor.limitFlash > 0) {
         rotor.limitFlash = Math.max(0, rotor.limitFlash - dt * 2.6);
+      }
+      if (rotor.lockedFlash > 0) {
+        rotor.lockedFlash = Math.max(0, rotor.lockedFlash - dt * 2.2);
       }
       if (rotor.deltaBadgeTimer > 0) {
         rotor.deltaBadgeTimer = Math.max(0, rotor.deltaBadgeTimer - dt);

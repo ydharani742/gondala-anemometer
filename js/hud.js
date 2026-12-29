@@ -63,6 +63,8 @@
     const waterFill = document.getElementById("hud-water-fill");
     const waterLevelEl = document.getElementById("hud-water-level");
     const waterStatusEl = document.getElementById("hud-water-status");
+    const waterSurgeEl = document.getElementById("hud-water-surge");
+    const waterCard = waterFill ? waterFill.closest(".hud-card") : null;
 
     // Level & Game status elements
     const levelCodeEl = document.getElementById("hud-level-code");
@@ -257,12 +259,16 @@
 
             node.card.classList.toggle("is-selected", i === appState.selectedRotorIndex);
             node.card.classList.toggle("is-equalized", eq.isEqualized);
+            node.card.classList.toggle("is-locked", Boolean(r.submerged));
             node.needle.setAttribute("transform", `rotate(${rDeg.toFixed(1)} 50 50)`);
             node.speed.textContent = rSpeed.toFixed(1);
             node.angle.textContent = `${rTilt > 0 ? "+" : ""}${rTilt}°`;
             node.eff.textContent = `${Math.round((r.efficiency || 0) * 100)}%`;
 
-            if (balanced) {
+            if (r.submerged) {
+              node.flag.textContent = "🔒";
+              node.flag.className = "tg-flag tower-gauge-flag--low";
+            } else if (balanced) {
               node.flag.textContent = "✓";
               node.flag.className = "tg-flag tower-gauge-flag--ok";
             } else if (dev > 0) {
@@ -292,25 +298,34 @@
       if (rotorMinTick) rotorMinTick.setAttribute("stroke", hitMin ? "#fbbf24" : "#94a3b8");
       if (rotorMaxTick) rotorMaxTick.setAttribute("stroke", hitMax ? "#fbbf24" : "#94a3b8");
 
+      const isLocked = Boolean(activeRotor && activeRotor.submerged);
       rotorAngleEl.textContent = signedTilt;
-      if (rotorEffEl) rotorEffEl.textContent = `${effPct}%`;
-      if (rotorLimitEl) rotorLimitEl.classList.toggle("is-hidden", !atLimit);
+      if (rotorEffEl) rotorEffEl.textContent = isLocked ? "SUBMERGED" : `${effPct}%`;
+      if (rotorLimitEl) {
+        rotorLimitEl.textContent = isLocked ? "Locked" : "Limit";
+        rotorLimitEl.classList.toggle("is-hidden", !(atLimit || isLocked));
+      }
 
-      rotorDecBtn.disabled = hitMin;
-      rotorIncBtn.disabled = hitMax;
-      if (rotorCenterBtn) rotorCenterBtn.disabled = Math.abs(tilt) < 0.5;
+      rotorDecBtn.disabled = hitMin || isLocked;
+      rotorIncBtn.disabled = hitMax || isLocked;
+      if (rotorCenterBtn) rotorCenterBtn.disabled = isLocked || Math.abs(tilt) < 0.5;
       if (rotorSlider) {
         rotorSlider.value = String(roundedTilt);
-        rotorSlider.classList.toggle("is-at-limit", atLimit);
+        rotorSlider.disabled = isLocked;
+        rotorSlider.classList.toggle("is-at-limit", atLimit && !isLocked);
       }
 
       for (const tab of rotorTabs) {
-        const isActive = Number(tab.dataset.rotorIndex) === appState.selectedRotorIndex;
+        const idx = Number(tab.dataset.rotorIndex);
+        const r = rotors[idx];
+        const isActive = idx === appState.selectedRotorIndex;
         tab.classList.toggle("is-active", isActive);
+        tab.classList.toggle("is-locked", Boolean(r && r.submerged));
+        tab.textContent = r && r.submerged ? `${r.label}🔒` : (r ? r.label : `T${idx + 1}`);
         tab.setAttribute("aria-pressed", String(isActive));
       }
 
-      // 3. Water ballast level
+      // 3. Water ballast / rising floodwater level
       const waterPct = clamp(appState.water.level, 0, 100);
       const waterStatus = stateApi.getWaterStatus(waterPct);
       const skew = (appState.water.slosh * 3.5).toFixed(1);
@@ -321,6 +336,31 @@
       waterStatusEl.textContent =
         waterStatus.charAt(0).toUpperCase() + waterStatus.slice(1);
       waterStatusEl.className = `hud-pill hud-pill--water-${waterStatus}`;
+
+      if (waterCard) {
+        waterCard.classList.toggle(
+          "hud-card--water",
+          Boolean(appState.water.risingActive)
+        );
+        waterCard.classList.toggle(
+          "is-surging",
+          Boolean(appState.water.risingActive && appState.water.surgeFlash > 0.1)
+        );
+      }
+      if (waterSurgeEl) {
+        const showSurge = Boolean(appState.water.risingActive);
+        waterSurgeEl.classList.toggle("is-hidden", !showSurge);
+        if (showSurge) {
+          const allFlooded = rotors.length > 0 && rotors.every((r) => r.submerged);
+          const nextIn = Math.max(0, appState.water.nextSurgeIn || 0);
+          waterSurgeEl.textContent = allFlooded
+            ? "All levers submerged"
+            : (appState.water.targetLevel || 0) >= 100
+              ? "Max flood reached"
+              : `Surge +${appState.water.riseStep}% in ${nextIn.toFixed(1)}s`;
+          waterSurgeEl.classList.toggle("hud-water-surge-alert", !allFlooded && nextIn <= 3.0);
+        }
+      }
 
       // 4. Current level
       levelCodeEl.textContent = `LVL ${level.number}`;

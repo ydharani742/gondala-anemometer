@@ -11,7 +11,7 @@
     <header class="app-header">
       <div class="title-group">
         <h1>Gondola Anemometer</h1>
-        <span class="badge">Phase 13 &middot; Level 3 (Swaying Pass)</span>
+        <span class="badge">Phase 14 &middot; Level 4 (Flooded Valley)</span>
       </div>
       <div class="controls" id="game-controls">
         <button id="guide-btn" type="button" class="btn is-hidden">
@@ -130,8 +130,9 @@
             <div class="hud-label">Water Level</div>
             <div class="hud-value-row">
               <strong id="hud-water-level" class="hud-value">52%</strong>
+              <span id="hud-water-status" class="hud-pill hud-pill--water-optimal">Optimal</span>
             </div>
-            <span id="hud-water-status" class="hud-pill hud-pill--water-optimal">Optimal</span>
+            <div id="hud-water-surge" class="hud-sub is-hidden">Surge in 10.0s</div>
           </div>
         </section>
 
@@ -181,7 +182,7 @@
       <!-- Level Complete Overlay -->
       <div id="complete-overlay" class="menu-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="complete-title">
         <section class="menu-card menu-card--complete">
-          <div class="menu-eyebrow menu-eyebrow--success">Stage Cleared</div>
+          <div id="complete-eyebrow" class="menu-eyebrow menu-eyebrow--success">Stage Cleared</div>
           <h2 id="complete-title" class="menu-title menu-title--sm">Level 1 Complete!</h2>
           <p id="complete-subtitle" class="menu-subtitle">Calm Valley wind-speed gauges held equalized.</p>
 

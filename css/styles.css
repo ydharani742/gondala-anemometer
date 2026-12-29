@@ -655,6 +655,31 @@ body {
   color: var(--easy);
 }
 
+.menu-eyebrow--danger {
+  color: var(--hard);
+}
+
+.hud-tab.is-locked {
+  opacity: 0.6;
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
+}
+
+.tower-gauge-card.is-locked {
+  background: rgba(12, 74, 110, 0.65);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.hud-card--water.is-surging {
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55), 0 8px 24px rgba(2, 132, 199, 0.45);
+}
+
+.hud-water-surge-alert {
+  color: var(--medium);
+  font-weight: 700;
+}
+
 .complete-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1062,7 +1087,7 @@ body {
 
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 

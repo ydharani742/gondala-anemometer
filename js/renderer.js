@@ -846,13 +846,15 @@
         const effPct = Math.round(rotor.efficiency * 100);
         const reading = (rotor.measuredWind || 0).toFixed(1);
         const dev = rotor.deviation || 0;
-        const marker = eq.isEqualized
-          ? " ✓"
-          : dev > eq.tolerance * 0.5
-            ? " ▲"
-            : dev < -eq.tolerance * 0.5
-              ? " ▼"
-              : "";
+        const marker = rotor.submerged
+          ? " 🔒"
+          : eq.isEqualized
+            ? " ✓"
+            : dev > eq.tolerance * 0.5
+              ? " ▲"
+              : dev < -eq.tolerance * 0.5
+                ? " ▼"
+                : "";
         const label = `${rotor.label} ${signed} · ${reading}${marker}`;
 
         ctx.save();
@@ -865,19 +867,25 @@
 
         const hitLimit =
           rotor.tiltAngle <= ROTORS.minTilt + 0.25 || rotor.tiltAngle >= ROTORS.maxTilt - 0.25;
-        ctx.fillStyle = eq.isEqualized
-          ? "rgba(6, 78, 59, 0.92)"
-          : isSelected
-            ? "rgba(8, 47, 73, 0.92)"
-            : COLORS.towerLabelBg;
-        ctx.strokeStyle = eq.isEqualized
-          ? "#34d399"
-          : hitLimit
-            ? "#fbbf24"
+        ctx.fillStyle = rotor.submerged
+          ? "rgba(12, 74, 110, 0.9)"
+          : eq.isEqualized
+            ? "rgba(6, 78, 59, 0.92)"
             : isSelected
-              ? COLORS.rotorSelected
-              : "rgba(148, 163, 184, 0.45)";
-        ctx.lineWidth = isSelected || hitLimit || eq.isEqualized ? 1.5 : 1;
+              ? "rgba(8, 47, 73, 0.92)"
+              : COLORS.towerLabelBg;
+        ctx.strokeStyle = rotor.lockedFlash > 0.2
+          ? "#f87171"
+          : rotor.submerged
+            ? "#38bdf8"
+            : eq.isEqualized
+              ? "#34d399"
+              : hitLimit
+                ? "#fbbf24"
+                : isSelected
+                  ? COLORS.rotorSelected
+                  : "rgba(148, 163, 184, 0.45)";
+        ctx.lineWidth = isSelected || hitLimit || eq.isEqualized || rotor.submerged ? 1.5 : 1;
         ctx.beginPath();
         ctx.roundRect(pillX, pillY, pillW, pillH, 4);
         ctx.fill();
@@ -897,24 +905,32 @@
         ctx.fillStyle = effPct >= 75 ? "#34d399" : effPct >= 45 ? "#fbbf24" : "#f87171";
         ctx.fillRect(barX, barY, (barW * effPct) / 100, 2.5);
 
-        // Floating angle-change delta feedback badge (+Δ° / LIMIT)
-        const showLimitBadge = rotor.limitFlash > 0.2;
-        const showDeltaBadge = rotor.deltaBadgeTimer > 0 && Math.abs(rotor.lastDeltaDeg) >= 0.5;
-        if (showLimitBadge || showDeltaBadge) {
-          const alpha = showLimitBadge
-            ? Math.min(1, rotor.limitFlash / 0.4)
-            : Math.min(1, rotor.deltaBadgeTimer / 0.45);
-          const floatOffset = showLimitBadge
-            ? (1 - rotor.limitFlash) * 10
-            : (0.85 - rotor.deltaBadgeTimer) * 14;
+        // Floating angle-change delta feedback badge (+Δ° / LIMIT / LOCKED)
+        const showLockedBadge = rotor.lockedFlash > 0.2;
+        const showLimitBadge = !showLockedBadge && rotor.limitFlash > 0.2;
+        const showDeltaBadge =
+          !showLockedBadge && rotor.deltaBadgeTimer > 0 && Math.abs(rotor.lastDeltaDeg) >= 0.5;
+        if (showLockedBadge || showLimitBadge || showDeltaBadge) {
+          const alpha = showLockedBadge
+            ? Math.min(1, rotor.lockedFlash / 0.4)
+            : showLimitBadge
+              ? Math.min(1, rotor.limitFlash / 0.4)
+              : Math.min(1, rotor.deltaBadgeTimer / 0.45);
+          const floatOffset = showLockedBadge
+            ? (1 - rotor.lockedFlash) * 10
+            : showLimitBadge
+              ? (1 - rotor.limitFlash) * 10
+              : (0.85 - rotor.deltaBadgeTimer) * 14;
           const roundedDelta = Math.round(rotor.lastDeltaDeg);
-          const deltaText = showLimitBadge
-            ? "LIMIT"
-            : `${roundedDelta > 0 ? "+" : ""}${roundedDelta}°`;
+          const deltaText = showLockedBadge
+            ? "LOCKED"
+            : showLimitBadge
+              ? "LIMIT"
+              : `${roundedDelta > 0 ? "+" : ""}${roundedDelta}°`;
 
           ctx.globalAlpha = alpha;
           ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-          ctx.fillStyle = showLimitBadge ? "#fbbf24" : "#7dd3fc";
+          ctx.fillStyle = showLockedBadge ? "#f87171" : showLimitBadge ? "#fbbf24" : "#7dd3fc";
           ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
           ctx.lineWidth = 3;
           ctx.textAlign = "center";
@@ -999,6 +1015,180 @@
     ctx.restore();
   }
 
+  function getWaterSurfaceY(height, waterLevelPct) {
+    const maxWaterHeight = height * 0.42;
+    const clamped = Math.max(0, Math.min(100, waterLevelPct));
+    return height - (clamped / 100) * maxWaterHeight;
+  }
+
+  function drawControlLevers(ctx, env, state) {
+    if (!state.water || !state.water.risingActive || state.screen !== "playing") return;
+    const rotors = state.rotors || [];
+    const height = state.viewport.height;
+
+    for (let i = 0; i < env.towers.length; i += 1) {
+      const tower = env.towers[i];
+      const rotor = rotors[i];
+      if (!rotor || rotor.leverThreshold === null) continue;
+
+      const leverX = tower.x;
+      const leverY = getWaterSurfaceY(height, rotor.leverThreshold);
+      const isSelected = i === state.selectedRotorIndex;
+      const submerged = Boolean(rotor.submerged);
+      const lockedFlash = rotor.lockedFlash || 0;
+      const tiltRad = ((rotor.tiltAngle || 0) * 0.85 * Math.PI) / 180;
+
+      // Vertical mechanical control rod running from tower cross-arm down to the lower lever
+      ctx.save();
+      ctx.strokeStyle = submerged
+        ? "rgba(56, 189, 248, 0.35)"
+        : isSelected
+          ? "rgba(56, 189, 248, 0.78)"
+          : "rgba(226, 232, 240, 0.42)";
+      ctx.lineWidth = isSelected ? 2 : 1.4;
+      ctx.setLineDash(submerged ? [3, 3] : []);
+      ctx.beginPath();
+      ctx.moveTo(leverX, tower.anchorY + 12);
+      ctx.lineTo(leverX, leverY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Pedestal bracket extending down toward the valley floor
+      ctx.fillStyle = submerged ? "rgba(15, 23, 42, 0.55)" : "rgba(30, 41, 59, 0.88)";
+      ctx.fillRect(leverX - 4, leverY, 8, Math.max(12, height - leverY));
+
+      // Lever housing box
+      ctx.translate(leverX, leverY);
+      ctx.fillStyle = submerged ? "rgba(12, 74, 110, 0.82)" : "rgba(15, 23, 42, 0.9)";
+      ctx.strokeStyle =
+        lockedFlash > 0.2
+          ? "#f87171"
+          : submerged
+            ? "#38bdf8"
+            : isSelected
+              ? "#38bdf8"
+              : "rgba(148, 163, 184, 0.65)";
+      ctx.lineWidth = isSelected || lockedFlash > 0.2 ? 2 : 1.4;
+      ctx.beginPath();
+      ctx.roundRect(-22, -13, 44, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Lever handle arm rotated with rotor tilt angle
+      ctx.save();
+      ctx.rotate(tiltRad);
+      ctx.strokeStyle = submerged ? "#7dd3fc" : "#e2e8f0";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 2);
+      ctx.lineTo(0, -19);
+      ctx.stroke();
+
+      ctx.fillStyle =
+        lockedFlash > 0.2
+          ? "#f87171"
+          : submerged
+            ? "#0ea5e9"
+            : isSelected
+              ? "#38bdf8"
+              : "#ef4444";
+      ctx.beginPath();
+      ctx.arc(0, -19, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Status caption on the lever box
+      ctx.font = '700 8px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = submerged ? "#bae6fd" : "#f8fafc";
+      ctx.fillText(submerged ? "SUBM" : `${rotor.label}`, 0, 2);
+      ctx.restore();
+    }
+  }
+
+  function drawRisingWater(ctx, width, height, state) {
+    if (!state.water || !state.water.risingActive || state.screen !== "playing") return;
+    const t = state.elapsedTime || 0;
+    const surfaceY = getWaterSurfaceY(height, state.water.level);
+    const nextTarget = Math.min(100, (state.water.targetLevel || state.water.level) + (state.water.riseStep || 18));
+    const nextSurfaceY = getWaterSurfaceY(height, nextTarget);
+    const surgeFlash = state.water.surgeFlash || 0;
+
+    // Dashed indicator for the upcoming 10-second surge level
+    if ((state.water.targetLevel || 0) < 100) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(0, nextSurfaceY);
+      ctx.lineTo(width, nextSurfaceY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.fillStyle = "rgba(254, 243, 199, 0.92)";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(
+        `NEXT SURGE (${Math.round(nextTarget)}%) · ${Math.max(0, state.water.nextSurgeIn).toFixed(1)}s`,
+        width - 14,
+        nextSurfaceY - 3
+      );
+      ctx.restore();
+    }
+
+    // Translucent rising floodwater body with gentle animated crest waves
+    const waveAmp = 3.5 + surgeFlash * 5;
+    const grad = ctx.createLinearGradient(0, surfaceY, 0, height);
+    grad.addColorStop(0, surgeFlash > 0.1 ? "rgba(56, 189, 248, 0.68)" : "rgba(14, 165, 233, 0.56)");
+    grad.addColorStop(0.28, "rgba(2, 132, 199, 0.68)");
+    grad.addColorStop(1, "rgba(7, 89, 133, 0.84)");
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    const step = 18;
+    for (let x = 0; x <= width + step; x += step) {
+      const wave =
+        Math.sin(x * 0.022 + t * 2.2) * waveAmp +
+        Math.cos(x * 0.048 - t * 1.6) * (waveAmp * 0.45);
+      ctx.lineTo(x, surfaceY + wave);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Bright foam crest line along the moving water surface
+    ctx.beginPath();
+    for (let x = 0; x <= width + step; x += step) {
+      const wave =
+        Math.sin(x * 0.022 + t * 2.2) * waveAmp +
+        Math.cos(x * 0.048 - t * 1.6) * (waveAmp * 0.45);
+      if (x === 0) ctx.moveTo(x, surfaceY + wave);
+      else ctx.lineTo(x, surfaceY + wave);
+    }
+    ctx.strokeStyle = surgeFlash > 0.1 ? "rgba(255, 255, 255, 0.95)" : "rgba(224, 242, 254, 0.82)";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Subtle rising bubbles under the waterline
+    ctx.fillStyle = "rgba(224, 242, 254, 0.34)";
+    for (let i = 0; i < 14; i += 1) {
+      const bx = ((i * 97 + t * 10 * (i % 2 === 0 ? 1 : -1)) % width + width) % width;
+      const depthSpan = Math.max(12, height - surfaceY - 10);
+      const by = height - ((i * 43 + t * (18 + (i % 4) * 6)) % depthSpan);
+      const br = 1.6 + (i % 3) * 1.1;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawOverlay(ctx, width, height, state) {
     const { COLORS } = CONFIG;
 
@@ -1040,6 +1230,8 @@
       drawTower(ctx, tower);
     }
     drawCablesAndSheaves(ctx, env, state);
+    drawControlLevers(ctx, env, state);
+    drawRisingWater(ctx, width, height, state);
     drawSheaveRotors(ctx, env, state);
     drawPlaceholderGondola(ctx, env, state);
     drawOverlay(ctx, width, height, state);
