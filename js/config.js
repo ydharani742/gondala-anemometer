@@ -96,6 +96,13 @@
       hitRadius: 34,
     }),
 
+    // Acceptable wind-speed spread across T1–T3 to consider gauges equalized.
+    EQUALIZATION: Object.freeze({
+      defaultTolerance: 1.5,
+      nearFactor: 1.75,
+      minAvgReading: 2.0,
+    }),
+
     // Playable levels selectable from the main menu.
     LEVELS: Object.freeze([
       Object.freeze({
@@ -109,6 +116,7 @@
         windAmp: 3.5,
         windGustAmp: 1.5,
         windDirAmp: 12,
+        equalizeTolerance: 1.5,
         initialWater: 50,
         initialRotorTilts: Object.freeze([0, 0, 0]),
         rotorTiltAmp: 6,
@@ -127,6 +135,7 @@
         windAmp: 6.5,
         windGustAmp: 3.5,
         windDirAmp: 24,
+        equalizeTolerance: 2.0,
         initialWater: 56,
         initialRotorTilts: Object.freeze([0, 20, -15]),
         rotorTiltAmp: 16,
@@ -145,6 +154,7 @@
         windAmp: 8.5,
         windGustAmp: 5.0,
         windDirAmp: 34,
+        equalizeTolerance: 1.8,
         initialWater: 62,
         initialRotorTilts: Object.freeze([-25, 32, -18]),
         rotorTiltAmp: 28,

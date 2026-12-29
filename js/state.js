@@ -59,6 +59,15 @@
         accuracy: 100, // % capture efficiency across T1-T3
         zone: getWindZone(initialLevel.windBase),
       },
+      equalization: {
+        minReading: initialLevel.windBase,
+        maxReading: initialLevel.windBase,
+        spread: 0,
+        tolerance: initialLevel.equalizeTolerance || CONFIG.EQUALIZATION.defaultTolerance,
+        status: "unbalanced", // "equalized" | "near" | "unbalanced"
+        isEqualized: false,
+        holdTime: 0,
+      },
       water: {
         level: initialLevel.initialWater,
         slosh: 0,
@@ -88,6 +97,15 @@
     state.wind.direction = 0;
     state.wind.accuracy = 100;
     state.wind.zone = getWindZone(level.windBase);
+    state.equalization = {
+      minReading: level.windBase,
+      maxReading: level.windBase,
+      spread: 0,
+      tolerance: level.equalizeTolerance || CONFIG.EQUALIZATION.defaultTolerance,
+      status: "unbalanced",
+      isEqualized: false,
+      holdTime: 0,
+    };
     state.water.level = level.initialWater;
     state.water.slosh = 0;
     state.gondola.progress = 0.375;

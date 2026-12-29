@@ -15,6 +15,11 @@
     return "gale";
   }
 
+  function getLevelTolerance(appState) {
+    const level = CONFIG.LEVELS.find((l) => l.id === appState.selectedLevelId) || CONFIG.LEVELS[0];
+    return (level && level.equalizeTolerance) || CONFIG.EQUALIZATION.defaultTolerance;
+  }
+
   /**
    * Compute ambient alpine wind conditions (speed + direction) at time `t`
    * for the active level before rotor-angle capture efficiency is applied.
@@ -38,8 +43,54 @@
   }
 
   /**
-   * Recalculate every tower rotor's wind-speed reading and the composite
-   * anemometer gauge reading from current ambient wind and rotor tilt angles.
+   * Check whether wind-speed readings across all towers fall within tolerance.
+   */
+  function evaluateEqualization(appState, avgMeasured) {
+    const rotors = appState.rotors || [];
+    const tolerance = getLevelTolerance(appState);
+    const { nearFactor, minAvgReading } = CONFIG.EQUALIZATION;
+
+    if (!rotors.length) {
+      return {
+        minReading: 0,
+        maxReading: 0,
+        spread: 0,
+        tolerance,
+        status: "unbalanced",
+        isEqualized: false,
+      };
+    }
+
+    let minReading = Infinity;
+    let maxReading = -Infinity;
+    for (const rotor of rotors) {
+      const value = rotor.measuredWind || 0;
+      if (value < minReading) minReading = value;
+      if (value > maxReading) maxReading = value;
+      rotor.deviation = value - avgMeasured;
+    }
+
+    const spread = Math.max(0, maxReading - minReading);
+    const isEqualized = spread <= tolerance && avgMeasured >= minAvgReading;
+    const status = isEqualized
+      ? "equalized"
+      : spread <= tolerance * nearFactor && avgMeasured >= minAvgReading
+        ? "near"
+        : "unbalanced";
+
+    return {
+      minReading,
+      maxReading,
+      spread,
+      tolerance,
+      status,
+      isEqualized,
+    };
+  }
+
+  /**
+   * Recalculate every tower rotor's wind-speed reading, the composite
+   * anemometer gauge reading, and equalization status across all towers.
    * Safe to invoke immediately whenever a rotor angle changes (even if paused).
    */
   function recalculateReadings(appState) {
@@ -88,11 +139,18 @@
     if (avgMeasured > appState.wind.gustPeak) {
       appState.wind.gustPeak = avgMeasured;
     }
+
+    const eq = evaluateEqualization(appState, avgMeasured);
+    const prevHold = appState.equalization ? appState.equalization.holdTime : 0;
+    appState.equalization = {
+      ...eq,
+      holdTime: eq.isEqualized ? prevHold : 0,
+    };
   }
 
   /**
-   * Advance ambient wind conditions, recalculate gauge readings, and decay
-   * the gust-peak marker smoothly over time.
+   * Advance ambient wind conditions, recalculate gauge readings, decay the
+   * gust-peak marker, and track continuous equalized hold time.
    */
   function updateWind(appState, level, t, dt) {
     const sample = sampleAmbientWind(level, t);
@@ -100,6 +158,10 @@
     appState.wind.direction = sample.direction;
 
     recalculateReadings(appState);
+
+    if (appState.equalization && appState.equalization.isEqualized) {
+      appState.equalization.holdTime += dt;
+    }
 
     // Smoothly decay gust peak toward current measured speed.
     appState.wind.gustPeak = Math.max(
@@ -111,6 +173,7 @@
   global.GondolaApp.wind = {
     getWindZone,
     sampleAmbientWind,
+    evaluateEqualization,
     recalculateReadings,
     updateWind,
   };

@@ -177,8 +177,14 @@ body {
 }
 
 .hud-card--wind {
-  flex: 1 1 220px;
-  max-width: 265px;
+  flex: 1 1 245px;
+  max-width: 285px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.hud-card--wind.is-equalized {
+  border-color: rgba(52, 211, 153, 0.78);
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.45), 0 8px 24px rgba(6, 78, 59, 0.45);
 }
 
 .hud-card--compact {
@@ -392,6 +398,64 @@ body {
   white-space: nowrap;
 }
 
+.hud-eq-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1px;
+}
+
+.hud-tower-chip {
+  font-weight: 700;
+}
+
+.hud-tower-chip--ok {
+  color: var(--easy);
+}
+
+.hud-tower-chip--warn {
+  color: var(--medium);
+}
+
+.hud-tower-chip--off {
+  color: var(--hard);
+}
+
+.hud-eq-banner {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(6, 78, 59, 0.9);
+  border: 1px solid rgba(52, 211, 153, 0.75);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.36), 0 0 18px rgba(52, 211, 153, 0.25);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ecfdf5;
+  white-space: nowrap;
+}
+
+.hud-eq-check {
+  color: var(--easy);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.hud-eq-banner-detail {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #a7f3d0;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .hud-pill {
   display: inline-block;
   align-self: flex-start;
@@ -409,21 +473,28 @@ body {
 
 .hud-pill--safe,
 .hud-pill--water-optimal,
-.hud-pill--diff-easy {
+.hud-pill--diff-easy,
+.hud-pill--eq-equalized {
   color: var(--easy);
   border-color: rgba(52, 211, 153, 0.35);
 }
 
+.hud-pill--eq-equalized {
+  background: rgba(6, 78, 59, 0.55);
+}
+
 .hud-pill--caution,
 .hud-pill--water-low,
-.hud-pill--diff-medium {
+.hud-pill--diff-medium,
+.hud-pill--eq-near {
   color: var(--medium);
   border-color: rgba(251, 191, 36, 0.35);
 }
 
 .hud-pill--gale,
 .hud-pill--water-heavy,
-.hud-pill--diff-hard {
+.hud-pill--diff-hard,
+.hud-pill--eq-unbalanced {
   color: var(--hard);
   border-color: rgba(248, 113, 113, 0.35);
 }

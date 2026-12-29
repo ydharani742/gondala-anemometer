@@ -19,11 +19,16 @@
   function createHudController({ onSelectRotor, onNudgeRotor, onSetRotorAngle } = {}) {
     const hud = document.getElementById("game-hud");
 
-    // Wind gauge elements
+    // Wind gauge & equalization elements
+    const windCard = document.getElementById("hud-wind-card");
     const windNeedle = document.getElementById("hud-wind-needle");
     const windGustTick = document.getElementById("hud-wind-gust-tick");
     const windSpeedEl = document.getElementById("hud-wind-speed");
     const windGustEl = document.getElementById("hud-wind-gust");
+    const eqStatusEl = document.getElementById("hud-eq-status");
+    const eqSpreadEl = document.getElementById("hud-eq-spread");
+    const eqBanner = document.getElementById("hud-eq-banner");
+    const eqBannerDetail = document.getElementById("hud-eq-banner-detail");
     const windTowersEl = document.getElementById("hud-wind-towers");
     const windZoneEl = document.getElementById("hud-wind-zone");
     const windDirArrow = document.getElementById("hud-wind-dir-arrow");
@@ -102,9 +107,51 @@
       windGustTick.setAttribute("transform", `rotate(${gustDeg.toFixed(1)} 50 50)`);
       windSpeedEl.textContent = `${Math.round(speed)}`;
       windGustEl.textContent = `Gust ${Math.round(gust)} km/h · Acc ${appState.wind.accuracy ?? 100}%`;
+
+      // Equalization status & spread across all towers
+      const eq = appState.equalization || {
+        spread: 0,
+        tolerance: CONFIG.EQUALIZATION.defaultTolerance,
+        status: "unbalanced",
+        isEqualized: false,
+        holdTime: 0,
+      };
+      if (windCard) windCard.classList.toggle("is-equalized", eq.isEqualized);
+      if (eqStatusEl) {
+        eqStatusEl.textContent =
+          eq.status === "equalized"
+            ? "Equalized"
+            : eq.status === "near"
+              ? "Near"
+              : "Unbalanced";
+        eqStatusEl.className = `hud-pill hud-pill--eq-${eq.status}`;
+      }
+      if (eqSpreadEl) {
+        eqSpreadEl.textContent = `Δ ${eq.spread.toFixed(1)} / ${eq.tolerance.toFixed(1)} km/h`;
+      }
+      if (eqBanner) {
+        eqBanner.classList.toggle("is-hidden", !eq.isEqualized);
+        if (eq.isEqualized && eqBannerDetail) {
+          eqBannerDetail.textContent =
+            eq.holdTime >= 0.5
+              ? `Δ ${eq.spread.toFixed(1)} ≤ ${eq.tolerance.toFixed(1)} km/h · Hold ${eq.holdTime.toFixed(1)}s`
+              : `Δ ${eq.spread.toFixed(1)} ≤ ${eq.tolerance.toFixed(1)} km/h`;
+        }
+      }
+
       if (windTowersEl && appState.rotors) {
-        windTowersEl.textContent = appState.rotors
-          .map((r) => `${r.label} ${Math.round(r.measuredWind || 0)}`)
+        const halfTol = eq.tolerance / 2;
+        windTowersEl.innerHTML = appState.rotors
+          .map((r) => {
+            const dev = Math.abs(r.deviation || 0);
+            const cls =
+              eq.isEqualized || dev <= halfTol
+                ? "hud-tower-chip--ok"
+                : dev <= eq.tolerance
+                  ? "hud-tower-chip--warn"
+                  : "hud-tower-chip--off";
+            return `<span class="hud-tower-chip ${cls}">${r.label} ${(r.measuredWind || 0).toFixed(1)}</span>`;
+          })
           .join(" · ");
       }
       windZoneEl.textContent = zone.charAt(0).toUpperCase() + zone.slice(1);

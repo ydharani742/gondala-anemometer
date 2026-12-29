@@ -370,9 +370,11 @@
     ctx.restore();
   }
 
-  function drawCablesAndSheaves(ctx, env) {
+  function drawCablesAndSheaves(ctx, env, state) {
     const { COLORS, TRAMWAY } = CONFIG;
     const haulOffset = TRAMWAY.haulCableOffset;
+    const isEqualized =
+      state && state.screen === "playing" && state.equalization && state.equalization.isEqualized;
 
     // Lower parallel haul cable
     ctx.strokeStyle = COLORS.haulCable;
@@ -389,6 +391,22 @@
     }
     ctx.stroke();
 
+    // Emerald sync glow across tower-to-tower spans when gauges are equalized
+    if (isEqualized && env.spans.length >= 3) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.55)";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let i = 1; i <= env.spans.length - 2; i += 1) {
+        const span = env.spans[i];
+        ctx.moveTo(span.start.x, span.start.y);
+        ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Primary overhead track cable
     ctx.strokeStyle = COLORS.trackCable;
     ctx.lineWidth = 2.6;
@@ -398,6 +416,21 @@
       ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
     }
     ctx.stroke();
+
+    // Crisp inner emerald highlight on equalized tower spans
+    if (isEqualized && env.spans.length >= 3) {
+      ctx.save();
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 1; i <= env.spans.length - 2; i += 1) {
+        const span = env.spans[i];
+        ctx.moveTo(span.start.x, span.start.y);
+        ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Sheave pulley assemblies seated right over the track cable at each tower
     for (const tower of env.towers) {
@@ -606,29 +639,44 @@
 
       // Compact angle & wind-reading badge above each sheave rotor during gameplay
       if (inPlaying) {
+        const eq = state.equalization || { isEqualized: false, tolerance: 1.5 };
         const rounded = Math.round(rotor.tiltAngle);
         const signed = `${rounded > 0 ? "+" : ""}${rounded}°`;
         const effPct = Math.round(rotor.efficiency * 100);
-        const reading = Math.round(rotor.measuredWind || 0);
-        const label = `${rotor.label} ${signed} · ${reading}`;
+        const reading = (rotor.measuredWind || 0).toFixed(1);
+        const dev = rotor.deviation || 0;
+        const marker = eq.isEqualized
+          ? " ✓"
+          : dev > eq.tolerance * 0.5
+            ? " ▲"
+            : dev < -eq.tolerance * 0.5
+              ? " ▼"
+              : "";
+        const label = `${rotor.label} ${signed} · ${reading}${marker}`;
 
         ctx.save();
         ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
         const metrics = ctx.measureText(label);
-        const pillW = Math.max(66, metrics.width + 12);
+        const pillW = Math.max(78, metrics.width + 12);
         const pillH = 16;
         const pillX = pivot.x - pillW / 2;
         const pillY = pivot.y - ROTORS.armRadius - 22;
 
         const hitLimit =
           rotor.tiltAngle <= ROTORS.minTilt + 0.25 || rotor.tiltAngle >= ROTORS.maxTilt - 0.25;
-        ctx.fillStyle = isSelected ? "rgba(8, 47, 73, 0.92)" : COLORS.towerLabelBg;
-        ctx.strokeStyle = hitLimit
-          ? "#fbbf24"
+        ctx.fillStyle = eq.isEqualized
+          ? "rgba(6, 78, 59, 0.92)"
           : isSelected
-            ? COLORS.rotorSelected
-            : "rgba(148, 163, 184, 0.45)";
-        ctx.lineWidth = isSelected || hitLimit ? 1.5 : 1;
+            ? "rgba(8, 47, 73, 0.92)"
+            : COLORS.towerLabelBg;
+        ctx.strokeStyle = eq.isEqualized
+          ? "#34d399"
+          : hitLimit
+            ? "#fbbf24"
+            : isSelected
+              ? COLORS.rotorSelected
+              : "rgba(148, 163, 184, 0.45)";
+        ctx.lineWidth = isSelected || hitLimit || eq.isEqualized ? 1.5 : 1;
         ctx.beginPath();
         ctx.roundRect(pillX, pillY, pillW, pillH, 4);
         ctx.fill();
@@ -763,7 +811,7 @@
     for (const tower of env.towers) {
       drawTower(ctx, tower);
     }
-    drawCablesAndSheaves(ctx, env);
+    drawCablesAndSheaves(ctx, env, state);
     drawSheaveRotors(ctx, env, state);
     drawPlaceholderGondola(ctx, env, state);
     drawOverlay(ctx, width, height, state);

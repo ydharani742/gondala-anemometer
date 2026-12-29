@@ -8,16 +8,16 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 .
 ├── index.html          # App shell, canvas stage, HUD overlay, menu & instructions
 ├── css/
-│   └── styles.css      # Layout, theme tokens, HUD gauges & slider, menu/guide cards
+│   └── styles.css      # Layout, theme tokens, HUD gauges, equalization banner & slider
 ├── js/
 │   ├── config.js       # Shared constants, palette, thresholds, towers & levels
 │   ├── environment.js  # Terrain, station, tower, and sagged cable geometry helpers
 │   ├── rotors.js       # Per-tower cup-rotor physics, angle limits & hit-testing
-│   ├── wind.js         # Ambient wind model & rotor-angle wind-speed calculation
+│   ├── wind.js         # Ambient wind, angle-based calculation & gauge equalization
 │   ├── state.js        # Initial state factory, zone helpers, and reset helpers
-│   ├── renderer.js     # HiDPI canvas sizing, wind streaks, tramway & 3-cup rotors
+│   ├── renderer.js     # HiDPI canvas sizing, wind streaks, cable sync glow & rotors
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta time
-│   ├── hud.js          # Live wind-gauge, rotor slider/controls, water & status HUD
+│   ├── hud.js          # Live wind-gauge, equalization readout, rotor controls & status
 │   ├── menu.js         # Main menu, instructions screen, and level selection controller
 │   └── main.js         # Entry point, screen flow, keyboard/mouse input & telemetry
 └── README.md
@@ -34,8 +34,9 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Adjust Rotor Angle** (clamped strictly to **`-60°` … `+60°`**):
   - **Keyboard**: Hold **`A`/`D`**, **`Q`/`E`**, or **`←`/`→`** (hold **`Shift`** for fine precision); **`0`** or **`C`** centers to `0°`; **`Home`** / **`End`** jump to `−60°` / `+60°`.
   - **Mouse**: Drag horizontally on a tower rotor (`Shift` for fine precision), scroll the **mouse wheel** (`Shift` for larger steps), **double-click** a rotor to reset to `0°`, or use the HUD **range slider**, **`−`/`+`** buttons, and **`0°`** button.
+- **Equalize Gauges**: Watch the `▲` (too high) / `▼` (too low) hints on each tower badge and tune angles until the spread (`Δ`) across `T1`, `T2`, and `T3` stays within the level tolerance.
 - **Guide** (during play): Open the illustrated instructions overlay and return straight back to your run.
-- **Space** or **Pause / Resume**: Toggle the simulation loop while playing (angles and wind gauge readings still recalculate immediately while paused).
+- **Space** or **Pause / Resume**: Toggle the simulation loop while playing (angles, wind readings, and equalization still update immediately while paused).
 - **R** or **Reset**: Reset the current run.
 - **Esc** or **Menu**: Return to the previous screen / main menu.
 
@@ -49,3 +50,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 6 — Anemometer Rotors**: Adjustable 3-cup anemometer rotors bolted on each tower's cable-sheave mechanism (`T1`–`T3`) with 3D perspective cup rendering, red index cup, tilt protractor arc, efficiency bar, and angle-driven rotation speeds.
 - **Phase 7 — Rotor Angle Controls**: Full keyboard and mouse angle control suite with a centralized limit-clamping helper and visual `-60°`/`+60°` limit stops and `LIMIT` HUD feedback.
 - **Phase 8 — Wind-Speed Calculation**: Ambient alpine wind model with per-tower elevation/direction variation, live wind-speed calculation from each rotor's tilt angle, instant gauge/zone/accuracy recalculation on every angle change, per-tower km/h badges, and animated sky wind streaks.
+- **Phase 9 — Gauge Equalization**: Compares wind-speed readings across `T1`–`T3` against each level's acceptable spread tolerance (`Δ ≤ 1.5 / 2.0 / 1.8 km/h`), showing live color-coded tower deviations, `Equalized` / `Near` / `Unbalanced` status, continuous hold timer, floating confirmation banner, glowing emerald tower-to-tower cable sync, and `✓` / `▲` / `▼` rotor pill markers.
