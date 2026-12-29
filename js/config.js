@@ -56,6 +56,9 @@
       gondolaWindow: "#1e3a5f",
       anemometerMast: "#334155",
       anemometerCup: "#0284c7",
+      anemometerCupIndex: "#ef4444",
+      rotorSelected: "#38bdf8",
+      rotorArc: "rgba(248, 250, 252, 0.45)",
 
       textPrimary: "#f8fafc",
       textHudDark: "rgba(15, 23, 42, 0.78)",
@@ -75,6 +78,21 @@
       initialLevel: 52,
     }),
 
+    // Adjustable cup-rotor parameters mounted on each tower cable-sheave.
+    ROTORS: Object.freeze({
+      minTilt: -60,
+      maxTilt: 60,
+      nudgeStep: 5,
+      adjustSpeedDegPerSec: 70,
+      mastHeight: 28,
+      armRadius: 17,
+      cupRadius: 4.2,
+      spinFactor: 0.34,
+      minSpinRate: 0.35,
+      maxSpinRate: 22,
+      hitRadius: 34,
+    }),
+
     // Playable levels selectable from the main menu.
     LEVELS: Object.freeze([
       Object.freeze({
@@ -88,6 +106,7 @@
         windAmp: 3.5,
         windGustAmp: 1.5,
         initialWater: 50,
+        initialRotorTilts: Object.freeze([0, 0, 0]),
         rotorTiltAmp: 6,
         previewRotorSpeed: 4.5,
         previewSwayAmp: 0.035,
@@ -104,6 +123,7 @@
         windAmp: 6.5,
         windGustAmp: 3.5,
         initialWater: 56,
+        initialRotorTilts: Object.freeze([0, 20, -15]),
         rotorTiltAmp: 16,
         previewRotorSpeed: 9.0,
         previewSwayAmp: 0.075,
@@ -120,6 +140,7 @@
         windAmp: 8.5,
         windGustAmp: 5.0,
         initialWater: 62,
+        initialRotorTilts: Object.freeze([-25, 32, -18]),
         rotorTiltAmp: 28,
         previewRotorSpeed: 15.0,
         previewSwayAmp: 0.13,

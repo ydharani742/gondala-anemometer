@@ -11,7 +11,7 @@
     <header class="app-header">
       <div class="title-group">
         <h1>Gondola Anemometer</h1>
-        <span class="badge">Phase 5 &middot; Game HUD</span>
+        <span class="badge">Phase 6 &middot; Anemometer Rotors</span>
       </div>
       <div class="controls" id="game-controls">
         <button id="guide-btn" type="button" class="btn is-hidden">
@@ -72,25 +72,37 @@
           </div>
         </section>
 
-        <!-- Rotor Angle -->
-        <section class="hud-card hud-card--compact" aria-label="Rotor angle">
+        <!-- Rotor Angle (interactive per-tower control) -->
+        <section class="hud-card hud-card--rotor" aria-label="Rotor angle controls">
           <svg viewBox="0 0 64 56" class="hud-rotor-svg" aria-hidden="true">
             <path d="M12 18 A28 28 0 0 1 52 18" fill="none" stroke="rgba(125,211,252,0.4)" stroke-width="1.5" stroke-dasharray="3 2" />
             <line x1="32" y1="52" x2="32" y2="34" stroke="#94a3b8" stroke-width="2.8" stroke-linecap="round" />
             <g id="hud-rotor-arm" transform="rotate(0 32 34)">
               <line x1="32" y1="34" x2="32" y2="10" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" />
               <line x1="18" y1="14" x2="46" y2="14" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" />
-              <circle cx="18" cy="14" r="3.6" fill="#38bdf8" />
+              <circle cx="18" cy="14" r="3.6" fill="#ef4444" />
               <circle cx="46" cy="14" r="3.6" fill="#38bdf8" />
             </g>
             <circle cx="32" cy="34" r="3" fill="#f8fafc" />
           </svg>
           <div class="hud-card-body">
-            <div class="hud-label">Rotor Angle</div>
+            <div class="hud-label">
+              <span>Rotor Angle</span>
+              <span class="hud-rotor-tabs" role="group" aria-label="Select tower rotor">
+                <button type="button" class="hud-tab is-active" data-rotor-index="0">T1</button>
+                <button type="button" class="hud-tab" data-rotor-index="1">T2</button>
+                <button type="button" class="hud-tab" data-rotor-index="2">T3</button>
+              </span>
+            </div>
             <div class="hud-value-row">
               <strong id="hud-rotor-angle" class="hud-value">0°</strong>
+              <span id="hud-rotor-eff" class="hud-unit">100%</span>
+              <span class="hud-nudge">
+                <button id="hud-rotor-dec" type="button" class="hud-nudge-btn" aria-label="Tilt rotor left">&minus;</button>
+                <button id="hud-rotor-inc" type="button" class="hud-nudge-btn" aria-label="Tilt rotor right">+</button>
+              </span>
             </div>
-            <div id="hud-rotor-mode" class="hud-sub">Head-on</div>
+            <div id="hud-rotor-mode" class="hud-sub">Head-on &middot; Drag or A/D</div>
           </div>
         </section>
 
@@ -326,13 +338,14 @@
         <span>Frame: <strong id="frame-value">0</strong></span>
       </div>
       <div class="hints">
-        <kbd>Space</kbd> Pause / Resume &nbsp;&middot;&nbsp; <kbd>R</kbd> Reset &nbsp;&middot;&nbsp; <kbd>Esc</kbd> Menu
+        <kbd>1</kbd>–<kbd>3</kbd> Tower &nbsp;&middot;&nbsp; <kbd>A</kbd>/<kbd>D</kbd> Angle &nbsp;&middot;&nbsp; <kbd>Space</kbd> Pause &nbsp;&middot;&nbsp; <kbd>R</kbd> Reset
       </div>
     </footer>
   </div>
 
   <script src="js/config.js" defer></script>
   <script src="js/environment.js" defer></script>
+  <script src="js/rotors.js" defer></script>
   <script src="js/state.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>

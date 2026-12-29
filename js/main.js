@@ -3,6 +3,7 @@
 
   const {
     CONFIG,
+    rotors: rotorsApi,
     state: stateApi,
     renderer,
     createGameLoop,
@@ -24,9 +25,33 @@
     const frameValue = document.getElementById("frame-value");
 
     const appState = stateApi.createInitialState();
-    const hud = createHudController();
+    const heldKeys = new Set();
+    let dragState = null;
     let previewTime = 0;
     let instructionsReturnScreen = "menu";
+
+    function selectRotor(index) {
+      if (!appState.rotors || !appState.rotors.length) return;
+      const clamped = Math.max(0, Math.min(index, appState.rotors.length - 1));
+      appState.selectedRotorIndex = clamped;
+      appState.anemometer.tiltAngle = appState.rotors[clamped].tiltAngle;
+      syncHeaderAndHud();
+      renderer.render(ctx, appState);
+    }
+
+    function nudgeSelectedRotor(deltaDeg) {
+      const rotor = appState.rotors && appState.rotors[appState.selectedRotorIndex];
+      if (!rotor) return;
+      rotor.tiltAngle = rotorsApi.clampTilt(rotor.tiltAngle + deltaDeg);
+      appState.anemometer.tiltAngle = rotor.tiltAngle;
+      syncHeaderAndHud();
+      renderer.render(ctx, appState);
+    }
+
+    const hud = createHudController({
+      onSelectRotor: selectRotor,
+      onNudgeRotor: nudgeSelectedRotor,
+    });
 
     function syncHeaderAndHud() {
       const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
@@ -61,6 +86,10 @@
 
     function setScreen(nextScreen) {
       appState.screen = nextScreen;
+      heldKeys.clear();
+      dragState = null;
+      appState.hoveredRotorIndex = -1;
+      canvas.style.cursor = "";
       menu.setScreen(nextScreen, instructionsReturnScreen);
       syncHeaderAndHud();
       renderer.render(ctx, appState);
@@ -84,6 +113,11 @@
 
     function selectLevel(levelId) {
       appState.selectedLevelId = levelId;
+      const level = stateApi.getLevelById(levelId);
+      appState.rotors = rotorsApi.createInitialRotors(level);
+      appState.selectedRotorIndex = 0;
+      appState.wind.speed = level.windBase;
+      appState.wind.zone = stateApi.getWindZone(level.windBase);
       menu.setSelectedLevel(levelId);
       syncHeaderAndHud();
     }
@@ -101,6 +135,18 @@
     }
 
     function updateTelemetry(level, t, dt) {
+      // Handle held tilt keys smoothly for the selected cable-sheave rotor.
+      let tiltDir = 0;
+      if (heldKeys.has("ArrowLeft") || heldKeys.has("KeyA")) tiltDir -= 1;
+      if (heldKeys.has("ArrowRight") || heldKeys.has("KeyD")) tiltDir += 1;
+
+      const selectedRotor = appState.rotors[appState.selectedRotorIndex];
+      if (tiltDir !== 0 && selectedRotor) {
+        selectedRotor.tiltAngle = rotorsApi.clampTilt(
+          selectedRotor.tiltAngle + tiltDir * CONFIG.ROTORS.adjustSpeedDegPerSec * dt
+        );
+      }
+
       const wave =
         Math.sin(t * 0.65) * level.windAmp +
         Math.pow(Math.max(0, Math.sin(t * 0.42 + 1.1)), 2) * level.windGustAmp;
@@ -120,17 +166,22 @@
         appState.wind.gustPeak = Math.max(windSpeed, appState.wind.gustPeak - dt * 1.6);
       }
 
-      // Preview rotor head angle and cabin ballast slosh driven by gusts.
-      const gustFactor = (windSpeed - level.windBase) / Math.max(1, level.windAmp + level.windGustAmp);
-      appState.anemometer.tiltAngle = gustFactor * level.rotorTiltAmp;
-      appState.water.slosh = Math.sin(t * level.previewSwayFreq) * Math.min(1, 0.25 + windSpeed / 60);
+      // Spin all three tower cable-sheave rotors according to wind & individual tilt angle.
+      rotorsApi.updateRotors(appState.rotors, appState.wind, dt);
 
-      // Cup rotor spin rate tracks live wind speed.
-      const spinRate = 1.2 + windSpeed * 0.32;
-      appState.anemometer.rotorAngle =
-        (appState.anemometer.rotorAngle + dt * spinRate) % (Math.PI * 2);
+      // Sync cabin roof anemometer angle & spin to the selected rotor.
+      if (selectedRotor) {
+        appState.anemometer.tiltAngle = selectedRotor.tiltAngle;
+        appState.anemometer.rotorAngle =
+          (appState.anemometer.rotorAngle + selectedRotor.spinSpeed * dt) % (Math.PI * 2);
+      }
 
-      // Gentle cable sway scaled by wind speed.
+      // Cabin ballast slosh and cable sway respond to wind speed.
+      const gustFactor =
+        (windSpeed - level.windBase) / Math.max(1, level.windAmp + level.windGustAmp);
+      appState.water.slosh =
+        Math.sin(t * level.previewSwayFreq) * Math.min(1, 0.25 + windSpeed / 60);
+
       const swayAmp = level.previewSwayAmp * (0.75 + 0.35 * Math.max(0, gustFactor));
       appState.gondola.swayAngle = Math.sin(t * level.previewSwayFreq) * swayAmp;
     }
@@ -146,9 +197,11 @@
 
       const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
 
-      // Keep the alpine tramway gently animated behind the menu/instructions screen.
+      // Keep the alpine tramway & sheave rotors animated behind the menu/instructions screen.
       if (appState.screen !== "playing") {
         previewTime += dt;
+        const previewWind = { speed: activeLevel.windBase, direction: 0 };
+        rotorsApi.updateRotors(appState.rotors, previewWind, dt);
         appState.anemometer.tiltAngle = 0;
         appState.gondola.swayAngle =
           Math.sin(previewTime * activeLevel.previewSwayFreq) * activeLevel.previewSwayAmp;
@@ -185,12 +238,78 @@
       renderer.render(ctx, appState);
     }
 
+    function getCanvasPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      if (appState.screen !== "playing") return;
+      const pt = getCanvasPoint(event);
+      const hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      if (hitIndex === -1) return;
+
+      selectRotor(hitIndex);
+      dragState = {
+        pointerId: event.pointerId,
+        rotorIndex: hitIndex,
+        startX: pt.x,
+        startAngle: appState.rotors[hitIndex].tiltAngle,
+      };
+      canvas.setPointerCapture(event.pointerId);
+      canvas.style.cursor = "ew-resize";
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (appState.screen !== "playing") return;
+      const pt = getCanvasPoint(event);
+
+      if (dragState && event.pointerId === dragState.pointerId) {
+        const rotor = appState.rotors[dragState.rotorIndex];
+        if (rotor) {
+          const deltaDeg = (pt.x - dragState.startX) * 0.75;
+          rotor.tiltAngle = rotorsApi.clampTilt(dragState.startAngle + deltaDeg);
+          appState.anemometer.tiltAngle = rotor.tiltAngle;
+          syncHeaderAndHud();
+          renderer.render(ctx, appState);
+        }
+        return;
+      }
+
+      const hoverIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      appState.hoveredRotorIndex = hoverIndex;
+      canvas.style.cursor = hoverIndex !== -1 ? "pointer" : "";
+    });
+
+    function endDrag(event) {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      if (canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
+      dragState = null;
+      canvas.style.cursor = appState.hoveredRotorIndex !== -1 ? "pointer" : "";
+    }
+
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("pointerleave", () => {
+      if (!dragState) {
+        appState.hoveredRotorIndex = -1;
+        canvas.style.cursor = "";
+      }
+    });
+
     guideBtn.addEventListener("click", () => openInstructions("playing"));
     menuBtn.addEventListener("click", () => setScreen("menu"));
     togglePauseBtn.addEventListener("click", togglePause);
     resetBtn.addEventListener("click", resetSimulation);
 
     global.addEventListener("resize", handleResize);
+    global.addEventListener("blur", () => heldKeys.clear());
+
     global.addEventListener("keydown", (event) => {
       if (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA") return;
 
@@ -207,12 +326,35 @@
 
       if (appState.screen !== "playing") return;
 
-      if (event.code === "Space") {
+      if (event.code === "Digit1") {
+        selectRotor(0);
+      } else if (event.code === "Digit2") {
+        selectRotor(1);
+      } else if (event.code === "Digit3") {
+        selectRotor(2);
+      } else if (event.code === "Tab") {
+        event.preventDefault();
+        selectRotor((appState.selectedRotorIndex + 1) % appState.rotors.length);
+      } else if (
+        event.code === "ArrowLeft" ||
+        event.code === "ArrowRight" ||
+        event.code === "KeyA" ||
+        event.code === "KeyD"
+      ) {
+        if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
+          event.preventDefault();
+        }
+        heldKeys.add(event.code);
+      } else if (event.code === "Space") {
         event.preventDefault();
         togglePause();
       } else if (event.code === "KeyR") {
         resetSimulation();
       }
+    });
+
+    global.addEventListener("keyup", (event) => {
+      heldKeys.delete(event.code);
     });
 
     menu.buildLevelCards(appState.selectedLevelId);

@@ -3,7 +3,7 @@
 
   global.GondolaApp = global.GondolaApp || {};
 
-  const { CONFIG } = global.GondolaApp;
+  const { CONFIG, rotors: rotorsApi } = global.GondolaApp;
 
   function getLevelById(levelId) {
     return CONFIG.LEVELS.find((level) => level.id === levelId) || CONFIG.LEVELS[0];
@@ -45,6 +45,11 @@
       // Cached procedural layout for stations, towers, terrain, and cables
       environment: null,
 
+      // Adjustable tower cable-sheave cup rotors (T1, T2, T3)
+      selectedRotorIndex: 0,
+      hoveredRotorIndex: -1,
+      rotors: rotorsApi.createInitialRotors(initialLevel),
+
       // Domain telemetry state
       wind: {
         speed: initialLevel.windBase,
@@ -62,7 +67,7 @@
       },
       anemometer: {
         rotorAngle: 0, // spinning cup phase (radians)
-        tiltAngle: 0, // rotor tilt angle (degrees, -45..+45)
+        tiltAngle: 0, // active selected rotor tilt angle (degrees)
       },
     };
   }
@@ -72,6 +77,9 @@
     state.elapsedTime = 0;
     state.deltaTime = 0;
     state.frameCount = 0;
+    state.selectedRotorIndex = 0;
+    state.hoveredRotorIndex = -1;
+    state.rotors = rotorsApi.createInitialRotors(level);
     state.wind.speed = level.windBase;
     state.wind.gustPeak = level.windBase;
     state.wind.direction = 0;
@@ -81,7 +89,7 @@
     state.gondola.progress = 0.375;
     state.gondola.swayAngle = 0;
     state.anemometer.rotorAngle = 0;
-    state.anemometer.tiltAngle = 0;
+    state.anemometer.tiltAngle = state.rotors[0] ? state.rotors[0].tiltAngle : 0;
   }
 
   function resetState(state) {

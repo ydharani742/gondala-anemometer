@@ -3,7 +3,7 @@
 
   global.GondolaApp = global.GondolaApp || {};
 
-  const { CONFIG, environment: envApi } = global.GondolaApp;
+  const { CONFIG, environment: envApi, rotors: rotorsApi } = global.GondolaApp;
 
   function resizeCanvas(canvas, ctx, state) {
     const rect = canvas.getBoundingClientRect();
@@ -412,6 +412,191 @@
     }
   }
 
+  /**
+   * Draw a 3-cup anemometer assembly in 3D perspective around the local origin.
+   * Assumes the caller has already translated to the rotor hub and rotated by tilt.
+   */
+  function drawCupRotorHead(ctx, phase, armRadius, cupRadius) {
+    const { COLORS } = CONFIG;
+
+    // Build 3 cups spaced 120° apart and sort back-to-front by depth.
+    const cups = [];
+    for (let i = 0; i < 3; i += 1) {
+      const a = phase + (i * Math.PI * 2) / 3;
+      cups.push({
+        index: i,
+        x: Math.cos(a) * armRadius,
+        y: Math.sin(a) * armRadius * 0.22,
+        depth: Math.sin(a), // -1 = back, +1 = front
+      });
+    }
+    cups.sort((a, b) => a.depth - b.depth);
+
+    const drawCup = (cup) => {
+      const scale = 0.8 + (cup.depth + 1) * 0.16;
+      const r = cupRadius * scale;
+
+      ctx.strokeStyle = cup.depth < 0 ? COLORS.towerSteelLight : COLORS.anemometerMast;
+      ctx.lineWidth = cup.depth < 0 ? 1.4 : 1.9;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(cup.x, cup.y);
+      ctx.stroke();
+
+      // Cup body (red index cup makes spin speed easy to read)
+      const baseColor = cup.index === 0 ? COLORS.anemometerCupIndex : COLORS.anemometerCup;
+      ctx.fillStyle = baseColor;
+      ctx.globalAlpha = cup.depth < 0 ? 0.68 : 1;
+      ctx.beginPath();
+      ctx.arc(cup.x, cup.y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle dark rim and specular dot
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (cup.depth >= -0.15) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.beginPath();
+        ctx.arc(cup.x - r * 0.28, cup.y - r * 0.28, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    // Draw back cups behind hub
+    for (const cup of cups) {
+      if (cup.depth < 0) drawCup(cup);
+    }
+
+    // Center hub collar
+    ctx.fillStyle = COLORS.towerSheave;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(2.6, cupRadius * 0.72), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.2, cupRadius * 0.3), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw front cups over hub
+    for (const cup of cups) {
+      if (cup.depth >= 0) drawCup(cup);
+    }
+  }
+
+  function drawSheaveRotors(ctx, env, state) {
+    const { COLORS, ROTORS } = CONFIG;
+    const inPlaying = state.screen === "playing";
+    const rotors = state.rotors || [];
+
+    for (let i = 0; i < env.towers.length; i += 1) {
+      const tower = env.towers[i];
+      const rotor = rotors[i];
+      if (!rotor) continue;
+
+      const pivot = rotorsApi.getRotorPivot(tower);
+      const isSelected = inPlaying && i === state.selectedRotorIndex;
+      const isHovered = inPlaying && i === state.hoveredRotorIndex;
+      const tiltRad = (rotor.tiltAngle * Math.PI) / 180;
+
+      // Subtle tilt protractor arc & selection ring when playing
+      if (inPlaying && (isSelected || isHovered)) {
+        ctx.save();
+        ctx.translate(pivot.x, pivot.y);
+        ctx.strokeStyle = isSelected ? COLORS.rotorSelected : "rgba(248, 250, 252, 0.55)";
+        ctx.lineWidth = isSelected ? 2 : 1.4;
+        ctx.setLineDash(isSelected ? [] : [4, 3]);
+        ctx.beginPath();
+        ctx.arc(0, 0, ROTORS.armRadius + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Steel mounting strut bolted directly onto the cable-sheave assembly
+      ctx.fillStyle = COLORS.towerSteel;
+      ctx.fillRect(tower.anchorX - 4, tower.anchorY - 5, 8, 5);
+      ctx.strokeStyle = isSelected ? COLORS.rotorSelected : COLORS.towerSteel;
+      ctx.lineWidth = isSelected ? 2.8 : 2.2;
+      ctx.beginPath();
+      ctx.moveTo(tower.anchorX, tower.anchorY - 2);
+      ctx.lineTo(pivot.x, pivot.y + 8);
+      ctx.stroke();
+
+      // Tilted rotor axle & 3-cup assembly
+      ctx.save();
+      ctx.translate(pivot.x, pivot.y);
+
+      // Small angle reference arc spanning -60° to +60°
+      if (inPlaying) {
+        ctx.strokeStyle = COLORS.rotorArc;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, ROTORS.armRadius + 4, -Math.PI / 2 - Math.PI / 3, -Math.PI / 2 + Math.PI / 3);
+        ctx.stroke();
+      }
+
+      ctx.rotate(tiltRad);
+
+      // Tilting axle stub connecting down to pivot collar
+      ctx.strokeStyle = COLORS.anemometerMast;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.lineTo(0, 0);
+      ctx.stroke();
+
+      drawCupRotorHead(ctx, rotor.phase, ROTORS.armRadius, ROTORS.cupRadius);
+      ctx.restore();
+
+      // Pivot gimbal pin
+      ctx.fillStyle = isSelected ? COLORS.rotorSelected : "#cbd5e1";
+      ctx.beginPath();
+      ctx.arc(pivot.x, pivot.y + 8, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Compact angle badge above each sheave rotor during gameplay
+      if (inPlaying) {
+        const rounded = Math.round(rotor.tiltAngle);
+        const signed = `${rounded > 0 ? "+" : ""}${rounded}°`;
+        const effPct = Math.round(rotor.efficiency * 100);
+        const label = `${rotor.label} ${signed}`;
+
+        ctx.save();
+        ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        const metrics = ctx.measureText(label);
+        const pillW = Math.max(44, metrics.width + 12);
+        const pillH = 16;
+        const pillX = pivot.x - pillW / 2;
+        const pillY = pivot.y - ROTORS.armRadius - 22;
+
+        ctx.fillStyle = isSelected ? "rgba(8, 47, 73, 0.92)" : COLORS.towerLabelBg;
+        ctx.strokeStyle = isSelected ? COLORS.rotorSelected : "rgba(148, 163, 184, 0.45)";
+        ctx.lineWidth = isSelected ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isSelected ? "#e0f2fe" : COLORS.textPrimary;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, pivot.x, pillY + pillH / 2 + 0.5);
+
+        // Subtle spin efficiency bar underneath pill
+        const barW = pillW - 6;
+        const barX = pillX + 3;
+        const barY = pillY + pillH + 2;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+        ctx.fillRect(barX, barY, barW, 2.5);
+        ctx.fillStyle = effPct >= 75 ? "#34d399" : effPct >= 45 ? "#fbbf24" : "#f87171";
+        ctx.fillRect(barX, barY, (barW * effPct) / 100, 2.5);
+        ctx.restore();
+      }
+    }
+  }
+
   function drawPlaceholderGondola(ctx, env, state) {
     const { COLORS } = CONFIG;
     const anchor = envApi.getCablePoint(env, state.gondola.progress);
@@ -460,11 +645,10 @@
     ctx.fillRect(-cabinW / 2 + 7, cabinY + 6, 17, 10);
     ctx.fillRect(3, cabinY + 6, 17, 10);
 
-    // Roof-mounted anemometer tilted by state.anemometer.tiltAngle
+    // Roof-mounted 3-cup anemometer synced with active rotor tilt
     const mastX = cabinW / 2 - 11;
     const mastBaseY = cabinY;
     const tiltRad = ((state.anemometer.tiltAngle || 0) * Math.PI) / 180;
-    const cupOffset = Math.cos(state.anemometer.rotorAngle) * 8;
 
     ctx.save();
     ctx.translate(mastX, mastBaseY);
@@ -477,16 +661,8 @@
     ctx.lineTo(0, -16);
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(-8, -16);
-    ctx.lineTo(8, -16);
-    ctx.stroke();
-
-    ctx.fillStyle = COLORS.anemometerCup;
-    ctx.beginPath();
-    ctx.arc(cupOffset, -16, 2.8, 0, Math.PI * 2);
-    ctx.arc(-cupOffset, -16, 2.8, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.translate(0, -16);
+    drawCupRotorHead(ctx, state.anemometer.rotorAngle, 9, 2.7);
     ctx.restore();
 
     ctx.restore();
@@ -532,6 +708,7 @@
       drawTower(ctx, tower);
     }
     drawCablesAndSheaves(ctx, env);
+    drawSheaveRotors(ctx, env, state);
     drawPlaceholderGondola(ctx, env, state);
     drawOverlay(ctx, width, height, state);
   }

@@ -10,14 +10,15 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 ├── css/
 │   └── styles.css      # Layout, theme tokens, HUD gauges, menu/guide cards
 ├── js/
-│   ├── config.js       # Shared constants, palette, thresholds, terrain & levels
+│   ├── config.js       # Shared constants, palette, thresholds, rotors & levels
 │   ├── environment.js  # Terrain, station, tower, and sagged cable geometry helpers
+│   ├── rotors.js       # Per-tower cup-rotor physics, angle efficiency & hit-testing
 │   ├── state.js        # Initial state factory, zone helpers, and reset helpers
-│   ├── renderer.js     # HiDPI canvas sizing and layered 2D scene rendering
+│   ├── renderer.js     # HiDPI canvas sizing, tramway scene & 3-cup rotor rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta time
-│   ├── hud.js          # Live wind-gauge, rotor-angle, water, level & status HUD
+│   ├── hud.js          # Live wind-gauge, rotor controls, water, level & status HUD
 │   ├── menu.js         # Main menu, instructions screen, and level selection controller
-│   └── main.js         # Entry point, screen flow, telemetry update, and input
+│   └── main.js         # Entry point, screen flow, input & telemetry update loop
 └── README.md
 ```
 
@@ -28,6 +29,8 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 ## Controls
 
 - **Main Menu**: Select a level (`Calm Valley`, `Ridge Crosswind`, or `Summit Gale`), click **Play**, or open **Instructions**.
+- **Select Sheave Rotor**: Click a tower rotor (`T1`, `T2`, `T3`) directly on the canvas, press **`1`/`2`/`3`** or **`Tab`**, or use the **T1 / T2 / T3** pills in the Rotor Angle HUD card.
+- **Adjust Rotor Angle**: Drag horizontally on any tower rotor, hold **`A`/`D`** or **`←`/`→`**, or click the **`−` / `+`** nudge buttons in the HUD.
 - **Guide** (during play): Open the illustrated instructions overlay and return straight back to your run.
 - **Space** or **Pause / Resume**: Toggle the simulation loop while playing
 - **R** or **Reset**: Reset the current run
@@ -37,6 +40,7 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 
 - **Phase 1 — Core Structure**: Responsive HiDPI HTML5 `<canvas>`, decoupled `requestAnimationFrame` loop with clamped `dt`, FPS counter, and Pause/Reset controls.
 - **Phase 2 — Mountain Environment**: Clear daytime alpine sky, layered snow-capped peaks, sloped foreground terrain with conifers, `VALLEY` and `SUMMIT` terminals, three steel lattice tramway towers (`T1`–`T3`), and dual connecting cables with catenary sag.
-- **Phase 3 — Main Menu**: Translucent overlay menu over the live animated tramway backdrop with game title, **Play** button, **Instructions** link, and interactive 3-level selection with live preview.
+- **Phase 3 — Main Menu**: Translucent overlay menu over the live animated tramway backdrop with game title, **Play** button, **Instructions** link, and interactive 3-level selection.
 - **Phase 4 — Instruction Screen**: Illustrated 2×2 field manual explaining how to adjust rotor angles, read wind gauge bands, manage water ballast, and control cable sway.
-- **Phase 5 — Game HUD**: Translucent top telemetry bar displaying a live semicircular wind-speed gauge (with gust peak, direction arrow, and color zones), tilting rotor angle indicator, water ballast tank meter with optimal band, current level card, and live game status with elapsed clock.
+- **Phase 5 — Game HUD**: Translucent top telemetry bar displaying a live semicircular wind-speed gauge, tilting rotor angle indicator, water ballast tank meter, current level, and game status with elapsed clock.
+- **Phase 6 — Anemometer Rotors**: Adjustable 3-cup anemometer rotors bolted onto each tower's cable-sheave mechanism (`T1`–`T3`) with 3D perspective cup rendering, red index cup, tilt protractor arc, efficiency bar, and independent rotation speeds driven by each rotor's tilt angle relative to the wind.
