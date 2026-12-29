@@ -5,6 +5,7 @@
     CONFIG,
     rotors: rotorsApi,
     wind: windApi,
+    progression: progressApi,
     state: stateApi,
     renderer,
     createGameLoop,
@@ -36,11 +37,13 @@
     const completeTime = document.getElementById("complete-time");
     const completeAccuracy = document.getElementById("complete-accuracy");
     const completeSpread = document.getElementById("complete-spread");
+    const completeUnlockBanner = document.getElementById("complete-unlock-banner");
     const completeReplayBtn = document.getElementById("complete-replay-btn");
     const completeNextBtn = document.getElementById("complete-next-btn");
     const completeMenuBtn = document.getElementById("complete-menu-btn");
 
     const appState = stateApi.createInitialState();
+    appState.progress = progressApi.loadProgress();
     const heldKeys = new Set();
     let shiftHeld = false;
     let dragState = null;
@@ -173,6 +176,13 @@
       completeTime.textContent = formatClock(comp.time);
       completeAccuracy.textContent = `${comp.accuracy}%`;
       completeSpread.textContent = `Δ ${comp.spread.toFixed(1)}`;
+      if (completeUnlockBanner) {
+        const newlyUnlocked = comp.newlyUnlockedLevel;
+        completeUnlockBanner.classList.toggle("is-hidden", !newlyUnlocked);
+        if (newlyUnlocked) {
+          completeUnlockBanner.textContent = `🔓 Level ${newlyUnlocked.number}: ${newlyUnlocked.name} Unlocked!`;
+        }
+      }
       completeReplayBtn.textContent = comp.failed ? "Retry Level" : "Replay";
       completeNextBtn.classList.toggle("is-hidden", !hasNext);
       if (hasNext) {
@@ -182,14 +192,25 @@
 
     function triggerLevelComplete() {
       if (appState.completion.completed || appState.completion.failed) return;
-      appState.completion = {
-        completed: true,
-        failed: false,
-        reason: "",
+      const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
+      const stats = {
         time: appState.elapsedTime,
         accuracy: appState.wind.accuracy ?? 100,
         spread: appState.equalization.spread,
       };
+      const outcome = progressApi.recordLevelClear(appState.progress, activeLevel, stats);
+      appState.progress = outcome.progress;
+
+      appState.completion = {
+        completed: true,
+        failed: false,
+        reason: "",
+        newlyUnlockedLevel: outcome.newlyUnlockedLevel,
+        time: stats.time,
+        accuracy: stats.accuracy,
+        spread: stats.spread,
+      };
+      menu.buildLevelCards(appState.selectedLevelId, appState.progress);
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
@@ -267,6 +288,8 @@
     }
 
     function startLevel() {
+      const level = stateApi.getLevelById(appState.selectedLevelId);
+      if (!progressApi.isLevelUnlocked(appState.progress, level)) return;
       instructionsReturnScreen = "menu";
       stateApi.resetRunState(appState);
       renderer.resizeCanvas(canvas, ctx, appState);
@@ -277,8 +300,9 @@
     }
 
     function selectLevel(levelId) {
-      appState.selectedLevelId = levelId;
       const level = stateApi.getLevelById(levelId);
+      if (!progressApi.isLevelUnlocked(appState.progress, level)) return;
+      appState.selectedLevelId = levelId;
       appState.rotors = rotorsApi.createInitialRotors(level);
       appState.selectedRotorIndex = 0;
       appState.gondola.progress =
@@ -288,8 +312,15 @@
       renderer.resizeCanvas(canvas, ctx, appState);
       windApi.recalculateReadings(appState);
       appState.wind.gustPeak = appState.wind.speed;
-      menu.setSelectedLevel(levelId);
+      menu.setSelectedLevel(levelId, appState.progress);
       syncHeaderAndHud();
+    }
+
+    function handleResetProgress() {
+      appState.progress = progressApi.resetProgress();
+      appState.selectedLevelId = CONFIG.LEVELS[0].id;
+      menu.buildLevelCards(appState.selectedLevelId, appState.progress);
+      selectLevel(appState.selectedLevelId);
     }
 
     const menu = createMenuController({
@@ -297,6 +328,7 @@
       onSelectLevel: selectLevel,
       onOpenInstructions: () => openInstructions("menu"),
       onBackFromInstructions: backFromInstructions,
+      onResetProgress: handleResetProgress,
     });
 
     function handleResize() {
@@ -672,7 +704,7 @@
       heldKeys.delete(event.code);
     });
 
-    menu.buildLevelCards(appState.selectedLevelId);
+    menu.buildLevelCards(appState.selectedLevelId, appState.progress);
     handleResize();
     setScreen("menu");
 

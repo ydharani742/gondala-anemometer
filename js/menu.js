@@ -3,9 +3,22 @@
 
   global.GondolaApp = global.GondolaApp || {};
 
-  const { CONFIG } = global.GondolaApp;
+  const { CONFIG, progression: progressApi } = global.GondolaApp;
 
-  function createMenuController({ onPlay, onSelectLevel, onOpenInstructions, onBackFromInstructions }) {
+  function formatShortTime(seconds) {
+    const total = Math.max(0, Math.floor(seconds || 0));
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function createMenuController({
+    onPlay,
+    onSelectLevel,
+    onOpenInstructions,
+    onBackFromInstructions,
+    onResetProgress,
+  }) {
     const overlay = document.getElementById("menu-overlay");
     const menuPanel = document.getElementById("main-menu-panel");
     const instructionsPanel = document.getElementById("instructions-panel");
@@ -14,20 +27,46 @@
     const instructionsBtn = document.getElementById("instructions-btn");
     const instructionsPlayBtn = document.getElementById("instructions-play-btn");
     const backBtn = document.getElementById("back-to-menu-btn");
+    const resetProgressBtn = document.getElementById("reset-progress-btn");
+    const progressReadout = document.getElementById("progress-readout");
     const selectedLevelSummary = document.getElementById("selected-level-summary");
 
     const levelButtons = new Map();
+    let currentProgress = null;
 
-    function buildLevelCards(initialLevelId) {
+    function buildLevelCards(initialLevelId, progress) {
+      currentProgress = progress || progressApi.createDefaultProgress();
       levelGrid.innerHTML = "";
       levelButtons.clear();
 
       for (const level of CONFIG.LEVELS) {
+        const unlocked = progressApi.isLevelUnlocked(currentProgress, level);
+        const completed = progressApi.isLevelCompleted(currentProgress, level);
+        const record = completed ? currentProgress.completed[level.id] : null;
+
         const card = document.createElement("button");
         card.type = "button";
         card.className = "level-card";
         card.dataset.levelId = level.id;
-        card.setAttribute("aria-pressed", String(level.id === initialLevelId));
+        card.disabled = !unlocked;
+        card.setAttribute("aria-disabled", String(!unlocked));
+        card.setAttribute("aria-pressed", String(level.id === initialLevelId && unlocked));
+
+        if (!unlocked) {
+          card.classList.add("is-locked");
+        } else if (completed) {
+          card.classList.add("is-completed");
+        }
+
+        const statusBadge = !unlocked
+          ? `<span class="level-status level-status--locked">&#128274; Locked</span>`
+          : completed
+            ? `<span class="level-status level-status--done">&#10003; Best ${formatShortTime(record.bestTime)}</span>`
+            : `<span class="level-status level-status--open">Unlocked</span>`;
+
+        const metaText = !unlocked
+          ? `Clear Level ${level.number - 1} to unlock`
+          : `Wind: ${level.windRange}`;
 
         card.innerHTML = `
           <div class="level-card-top">
@@ -35,32 +74,61 @@
             <span class="level-difficulty level-difficulty--${level.difficulty.toLowerCase()}">${level.difficulty}</span>
           </div>
           <div class="level-name">${level.name}</div>
-          <div class="level-wind">Wind: ${level.windRange}</div>
+          <div class="level-wind">${metaText}</div>
+          <div class="level-card-foot">${statusBadge}</div>
         `;
 
-        card.addEventListener("click", () => onSelectLevel(level.id));
+        card.addEventListener("click", () => {
+          if (!progressApi.isLevelUnlocked(currentProgress, level)) return;
+          onSelectLevel(level.id);
+        });
         levelGrid.appendChild(card);
         levelButtons.set(level.id, card);
       }
 
-      setSelectedLevel(initialLevelId);
+      if (progressReadout) {
+        const cleared = progressApi.getCompletedCount(currentProgress);
+        const unlockedCount = progressApi.getUnlockedCount(currentProgress);
+        const total = CONFIG.LEVELS.length;
+        progressReadout.textContent = `${cleared}/${total} Cleared · ${unlockedCount}/${total} Unlocked`;
+      }
+
+      if (resetProgressBtn) {
+        const hasProgress =
+          currentProgress.unlockedLevel > 1 ||
+          Object.keys(currentProgress.completed || {}).length > 0;
+        resetProgressBtn.classList.toggle("is-hidden", !hasProgress);
+      }
+
+      setSelectedLevel(initialLevelId, currentProgress);
     }
 
-    function setSelectedLevel(levelId) {
+    function setSelectedLevel(levelId, progress) {
+      if (progress) currentProgress = progress;
       const activeLevel =
         CONFIG.LEVELS.find((level) => level.id === levelId) || CONFIG.LEVELS[0];
+      const unlocked = progressApi.isLevelUnlocked(currentProgress, activeLevel);
 
       for (const [id, btn] of levelButtons.entries()) {
-        const isSelected = id === activeLevel.id;
+        const isSelected = id === activeLevel.id && unlocked;
         btn.classList.toggle("is-selected", isSelected);
         btn.setAttribute("aria-pressed", String(isSelected));
       }
 
       if (selectedLevelSummary) {
-        selectedLevelSummary.textContent = `Selected: Level ${activeLevel.number} — ${activeLevel.name} (${activeLevel.windRange})`;
+        const completed = progressApi.isLevelCompleted(currentProgress, activeLevel);
+        selectedLevelSummary.textContent = completed
+          ? `Level ${activeLevel.number} — ${activeLevel.name} (Completed)`
+          : `Level ${activeLevel.number} — ${activeLevel.name} (${activeLevel.windRange})`;
+      }
+
+      if (playBtn) {
+        playBtn.disabled = !unlocked;
+        playBtn.textContent = unlocked ? `Play Level ${activeLevel.number}` : "Locked";
       }
 
       if (instructionsPlayBtn) {
+        instructionsPlayBtn.disabled = !unlocked;
         instructionsPlayBtn.textContent = `Play Level ${activeLevel.number}`;
       }
     }
@@ -91,6 +159,9 @@
     instructionsPlayBtn.addEventListener("click", onPlay);
     instructionsBtn.addEventListener("click", onOpenInstructions);
     backBtn.addEventListener("click", onBackFromInstructions);
+    if (resetProgressBtn && onResetProgress) {
+      resetProgressBtn.addEventListener("click", onResetProgress);
+    }
 
     return {
       buildLevelCards,

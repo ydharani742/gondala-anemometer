@@ -11,7 +11,7 @@
     <header class="app-header">
       <div class="title-group">
         <h1>Gondola Anemometer</h1>
-        <span class="badge">Phase 16 &middot; Level 6 (Summit Tempest)</span>
+        <span class="badge">Phase 17 &middot; Level Progression</span>
       </div>
       <div class="controls" id="game-controls">
         <button id="guide-btn" type="button" class="btn is-hidden">
@@ -201,6 +201,10 @@
             </div>
           </div>
 
+          <div id="complete-unlock-banner" class="complete-unlock-banner is-hidden" role="status">
+            &#128275; Next Level Unlocked!
+          </div>
+
           <div class="menu-actions">
             <button id="complete-replay-btn" type="button" class="btn btn-lg">Replay</button>
             <button id="complete-next-btn" type="button" class="btn btn-primary btn-lg">Next Level</button>
@@ -221,8 +225,12 @@
           <div class="level-section">
             <div class="level-section-header">
               <span>Select Level</span>
-              <span id="selected-level-summary" class="level-summary"></span>
+              <span class="level-header-right">
+                <span id="progress-readout" class="progress-readout">0/6 Cleared &middot; 1/6 Unlocked</span>
+                <button id="reset-progress-btn" type="button" class="btn-link-reset is-hidden">Reset Progress</button>
+              </span>
             </div>
+            <div id="selected-level-summary" class="level-summary level-summary--bar"></div>
             <div id="level-grid" class="level-grid" role="group" aria-label="Level selection"></div>
           </div>
 
@@ -418,6 +426,7 @@
   <script src="js/environment.js" defer></script>
   <script src="js/rotors.js" defer></script>
   <script src="js/wind.js" defer></script>
+  <script src="js/progression.js" defer></script>
   <script src="js/state.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>

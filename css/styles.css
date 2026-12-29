@@ -1116,6 +1116,101 @@ body {
   gap: 10px;
 }
 
+.level-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.progress-readout {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--easy);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-link-reset {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #94a3b8;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn-link-reset:hover {
+  color: var(--hard);
+}
+
+.level-summary--bar {
+  margin-bottom: 8px;
+}
+
+.level-card.is-locked {
+  opacity: 0.56;
+  cursor: not-allowed;
+  background: rgba(15, 23, 42, 0.58);
+  border-style: dashed;
+}
+
+.level-card.is-locked:hover {
+  transform: none;
+  background: rgba(15, 23, 42, 0.58);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.level-card.is-completed {
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.level-card-foot {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.level-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-status--open {
+  color: var(--accent-hover);
+}
+
+.level-status--done {
+  color: var(--easy);
+}
+
+.level-status--locked {
+  color: #94a3b8;
+}
+
+.complete-unlock-banner {
+  margin: -6px auto 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(14, 116, 144, 0.3);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #bae6fd;
+}
+
 .level-card {
   appearance: none;
   text-align: left;

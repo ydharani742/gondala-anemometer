@@ -14,6 +14,7 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 │   ├── environment.js  # Terrain, station, tower, and sagged cable geometry helpers
 │   ├── rotors.js       # Per-tower cup-rotor physics, limits, feedback & hit-testing
 │   ├── wind.js         # Ambient wind, angle-based calculation & gauge equalization
+│   ├── progression.js  # Persistent level unlock & completion tracking (localStorage)
 │   ├── state.js        # Initial state factory, zone helpers, and reset helpers
 │   ├── renderer.js     # HiDPI canvas scene, articulated sheaves, cable pulses & rotors
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta time
@@ -58,3 +59,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 14 — Level 4 (Flooded Valley)**: Translucent rising floodwater surges `+18%` every `10s` with animated waves, foam crest, bubbles, dashed `NEXT SURGE` waterline, and live HUD countdown. Staggered lower control levers (`T1: 38%`, `T2: 56%`, `T3: 74%`, `T4: 92%`) physically submerge and lock their rotors as the water rises—if all four levers flood before equalizing, the run ends with a `Flooded` retry modal.
 - **Phase 15 — Level 5 (Stormfront Span)**: Combines 5 towers (`T1`–`T5`), storm-tinted skies, strong shifting crosswind (`30–46 km/h`, `±28°` drift, `Sway High` cable motion), rising floodwater (`+15%` every `10s`, locking `T1`–`T5` levers at `36/51/66/81/96%`), and a tight `Δ ≤ 1.6 km/h` equalization tolerance held for `4.0s`.
 - **Phase 16 — Level 6 (Summit Tempest — Finale)**: Final challenge combining 6 towers (`T1`–`T6`), dark tempest skies with slanted wind-driven rain/sleet, gale crosswinds (`36–58 km/h`, `±34°` drift), heavy cable sway, faster flood surges (`+13%` every `9s`, locking `T1`–`T6` levers at `34/47/60/73/86/98%`), `Extreme` difficulty badge, `Δ ≤ 1.5 km/h` tolerance held for `4.5s`, and a **Master Operator!** victory finale modal.
+- **Phase 17 — Level Progression**: Persistent `localStorage` progression (`js/progression.js`) unlocks the next level after equalizing all required tower gauges, keeps every completed level permanently accessible with saved best times, shows `Cleared / Unlocked` counts and `🔒 Locked` / `✓ Best` card badges on the main menu, displays a `Next Level Unlocked!` banner on completion, and includes a `Reset Progress` button.
