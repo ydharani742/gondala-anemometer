@@ -11,7 +11,7 @@
     <header class="app-header">
       <div class="title-group">
         <h1>Gondola Anemometer</h1>
-        <span class="badge">Phase 10 &middot; Cable Sheave Interaction</span>
+        <span class="badge">Phase 11 &middot; Level 1 (Calm Valley)</span>
       </div>
       <div class="controls" id="game-controls">
         <button id="guide-btn" type="button" class="btn is-hidden">
@@ -153,10 +153,55 @@
 
         <!-- Equalized Confirmation Banner -->
         <div id="hud-eq-banner" class="hud-eq-banner is-hidden" role="status" aria-live="polite">
-          <span class="hud-eq-check" aria-hidden="true">&#10003;</span>
-          <span>GAUGES EQUALIZED</span>
-          <span id="hud-eq-banner-detail" class="hud-eq-banner-detail">&Delta; 0.0 &le; 1.5 km/h</span>
+          <div class="hud-eq-banner-top">
+            <span class="hud-eq-check" aria-hidden="true">&#10003;</span>
+            <span>GAUGES EQUALIZED</span>
+            <span id="hud-eq-banner-detail" class="hud-eq-banner-detail">&Delta; 0.0 &le; 1.8 km/h</span>
+          </div>
+          <div class="hud-eq-progress" aria-hidden="true">
+            <div id="hud-eq-progress-fill" class="hud-eq-progress-fill" style="width: 0%;"></div>
+          </div>
         </div>
+      </div>
+
+      <!-- Level 1 Guided Starter Coachmark -->
+      <aside id="tutorial-bar" class="tutorial-bar is-hidden" aria-live="polite" aria-label="Level 1 tutorial hint">
+        <div class="tutorial-step-badge" id="tutorial-step-badge">1 / 4</div>
+        <div class="tutorial-text">
+          <strong id="tutorial-title">Select Tower T3</strong>
+          <span id="tutorial-body">Click tower T3 (or press 3) &mdash; its gauge is running low (&darr;).</span>
+        </div>
+        <button id="tutorial-dismiss-btn" type="button" class="tutorial-close" title="Hide tips" aria-label="Hide tutorial tips">&times;</button>
+      </aside>
+
+      <!-- Level Complete Overlay -->
+      <div id="complete-overlay" class="menu-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+        <section class="menu-card menu-card--complete">
+          <div class="menu-eyebrow menu-eyebrow--success">Stage Cleared</div>
+          <h2 id="complete-title" class="menu-title menu-title--sm">Level 1 Complete!</h2>
+          <p id="complete-subtitle" class="menu-subtitle">Calm Valley wind-speed gauges held equalized.</p>
+
+          <div class="complete-stats">
+            <div class="stat-tile">
+              <span class="stat-label">Time</span>
+              <strong id="complete-time" class="stat-value">00:00</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Accuracy</span>
+              <strong id="complete-accuracy" class="stat-value">100%</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Spread</span>
+              <strong id="complete-spread" class="stat-value">&Delta; 0.0</strong>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="complete-replay-btn" type="button" class="btn btn-lg">Replay</button>
+            <button id="complete-next-btn" type="button" class="btn btn-primary btn-lg">Next Level</button>
+            <button id="complete-menu-btn" type="button" class="btn btn-lg">Main Menu</button>
+          </div>
+        </section>
       </div>
 
       <div id="menu-overlay" class="menu-overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title">

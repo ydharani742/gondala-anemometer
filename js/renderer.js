@@ -678,6 +678,39 @@
       const isHovered = inPlaying && i === state.hoveredRotorIndex;
       const tiltRad = (rotor.tiltAngle * Math.PI) / 180;
 
+      // Pulsing starter guide beacon for Level 1 tutorial step 1 (select target tower)
+      const tut = state.tutorial;
+      const isTutorialTarget =
+        inPlaying &&
+        tut &&
+        tut.active &&
+        !tut.dismissed &&
+        !(state.completion && state.completion.completed) &&
+        tut.step === 1 &&
+        i === tut.targetIndex;
+      if (isTutorialTarget) {
+        const pulse = (Math.sin((state.elapsedTime || 0) * 5.2) + 1) * 0.5;
+        const beaconR = ROTORS.armRadius + 11 + pulse * 10;
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.85 - pulse * 0.45).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(pivot.x, pivot.y, beaconR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Compact floating "CLICK" prompt above the tower pill
+        const tipY = pivot.y - ROTORS.armRadius - 34 - pulse * 3;
+        ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillStyle = "#38bdf8";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.lineWidth = 3;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.strokeText("SELECT T3", pivot.x, tipY);
+        ctx.fillText("SELECT T3", pivot.x, tipY);
+        ctx.restore();
+      }
+
       // Subtle tilt protractor arc & selection ring when playing
       if (inPlaying && (isSelected || isHovered)) {
         ctx.save();

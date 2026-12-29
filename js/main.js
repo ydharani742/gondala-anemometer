@@ -24,6 +24,20 @@
     const fpsValue = document.getElementById("fps-value");
     const timeValue = document.getElementById("time-value");
     const frameValue = document.getElementById("frame-value");
+    const tutorialBar = document.getElementById("tutorial-bar");
+    const tutorialStepBadge = document.getElementById("tutorial-step-badge");
+    const tutorialTitle = document.getElementById("tutorial-title");
+    const tutorialBody = document.getElementById("tutorial-body");
+    const tutorialDismissBtn = document.getElementById("tutorial-dismiss-btn");
+    const completeOverlay = document.getElementById("complete-overlay");
+    const completeTitle = document.getElementById("complete-title");
+    const completeSubtitle = document.getElementById("complete-subtitle");
+    const completeTime = document.getElementById("complete-time");
+    const completeAccuracy = document.getElementById("complete-accuracy");
+    const completeSpread = document.getElementById("complete-spread");
+    const completeReplayBtn = document.getElementById("complete-replay-btn");
+    const completeNextBtn = document.getElementById("complete-next-btn");
+    const completeMenuBtn = document.getElementById("complete-menu-btn");
 
     const appState = stateApi.createInitialState();
     const heldKeys = new Set();
@@ -67,6 +81,95 @@
       onSetRotorAngle: setSelectedRotorAngle,
     });
 
+    function formatClock(seconds) {
+      const total = Math.max(0, Math.floor(seconds));
+      const mins = Math.floor(total / 60);
+      const secs = total % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function updateTutorialUI() {
+      const tut = appState.tutorial;
+      const inPlaying = appState.screen === "playing";
+      const completed = Boolean(appState.completion && appState.completion.completed);
+      const showTutorial = inPlaying && tut && tut.active && !tut.dismissed && !completed;
+
+      tutorialBar.classList.toggle("is-hidden", !showTutorial);
+      if (!showTutorial) return;
+
+      const eq = appState.equalization;
+      const targetRotor = appState.rotors[tut.targetIndex];
+      const targetLabel = targetRotor ? targetRotor.label : "T3";
+
+      if (appState.selectedRotorIndex === tut.targetIndex) {
+        tut.targetSelected = true;
+      }
+      if (targetRotor && Math.abs(targetRotor.tiltAngle - tut.startAngle) >= 8) {
+        tut.targetAdjusted = true;
+      }
+
+      if (eq.isEqualized) {
+        tut.step = 4;
+      } else if (tut.targetAdjusted) {
+        tut.step = 3;
+      } else if (tut.targetSelected) {
+        tut.step = 2;
+      } else {
+        tut.step = 1;
+      }
+
+      tutorialStepBadge.textContent = `${tut.step} / 4`;
+      if (tut.step === 1) {
+        tutorialTitle.textContent = `Select Tower ${targetLabel}`;
+        tutorialBody.textContent = `Click ${targetLabel} on the cable (or press 3) — its gauge is running low (▼).`;
+      } else if (tut.step === 2) {
+        tutorialTitle.textContent = `Adjust ${targetLabel}'s Rotor Angle`;
+        tutorialBody.textContent = `Drag ${targetLabel}, scroll the wheel, or press D / → to aim it closer to 0°.`;
+      } else if (tut.step === 3) {
+        tutorialTitle.textContent = "Equalize All Three Gauges";
+        tutorialBody.textContent = `Match T1, T2, and T3 within Δ ≤ ${eq.tolerance.toFixed(1)} km/h (currently Δ ${eq.spread.toFixed(1)}).`;
+      } else {
+        const goal = eq.holdGoal || 3.0;
+        tutorialTitle.textContent = "Hold Steady!";
+        tutorialBody.textContent = `Gauges equalized! Hold steady for ${goal.toFixed(1)}s (${eq.holdTime.toFixed(1)}s / ${goal.toFixed(1)}s) to clear Level 1.`;
+      }
+    }
+
+    function updateCompletionUI() {
+      const comp = appState.completion;
+      const inPlaying = appState.screen === "playing";
+      const show = inPlaying && Boolean(comp && comp.completed);
+      completeOverlay.classList.toggle("is-hidden", !show);
+      completeOverlay.setAttribute("aria-hidden", String(!show));
+      if (!show) return;
+
+      const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
+      const nextIndex = CONFIG.LEVELS.findIndex((l) => l.id === activeLevel.id) + 1;
+      const hasNext = nextIndex > 0 && nextIndex < CONFIG.LEVELS.length;
+
+      completeTitle.textContent = `Level ${activeLevel.number} Complete!`;
+      completeSubtitle.textContent = `${activeLevel.name} gauges held equalized for ${(appState.equalization.holdGoal || 3).toFixed(1)}s.`;
+      completeTime.textContent = formatClock(comp.time);
+      completeAccuracy.textContent = `${comp.accuracy}%`;
+      completeSpread.textContent = `Δ ${comp.spread.toFixed(1)}`;
+      completeNextBtn.classList.toggle("is-hidden", !hasNext);
+      if (hasNext) {
+        completeNextBtn.textContent = `Next: Level ${CONFIG.LEVELS[nextIndex].number}`;
+      }
+    }
+
+    function triggerLevelComplete() {
+      if (appState.completion.completed) return;
+      appState.completion = {
+        completed: true,
+        time: appState.elapsedTime,
+        accuracy: appState.wind.accuracy ?? 100,
+        spread: appState.equalization.spread,
+      };
+      syncHeaderAndHud();
+      renderer.render(ctx, appState);
+    }
+
     function syncHeaderAndHud() {
       const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
       const inPlaying = appState.screen === "playing";
@@ -80,12 +183,16 @@
       if (inPlaying) {
         hud.update(appState);
       }
+      updateTutorialUI();
+      updateCompletionUI();
 
       levelValue.textContent = `${activeLevel.number} · ${activeLevel.name}`;
       if (appState.screen === "menu") {
         statusValue.textContent = "Menu";
       } else if (appState.screen === "instructions") {
         statusValue.textContent = "Instructions";
+      } else if (appState.completion && appState.completion.completed) {
+        statusValue.textContent = "Complete";
       } else {
         statusValue.textContent = appState.running ? "Running" : "Paused";
       }
@@ -224,16 +331,24 @@
       }
 
       // Allow responsive keyboard angle adjustments and feedback decay even while paused.
-      applyKeyboardRotorInput(dt);
+      if (!(appState.completion && appState.completion.completed)) {
+        applyKeyboardRotorInput(dt);
+      }
       rotorsApi.decayRotorFeedback(appState.rotors, dt);
 
-      if (!appState.running) return;
+      if (!appState.running || (appState.completion && appState.completion.completed)) return;
 
       appState.deltaTime = dt;
       appState.elapsedTime += dt;
       appState.frameCount += 1;
 
       updateTelemetry(activeLevel, appState.elapsedTime, dt);
+
+      // Check level completion once gauges are held equalized for the goal duration.
+      const eq = appState.equalization;
+      if (eq && eq.isEqualized && eq.holdTime >= (eq.holdGoal || 3.0)) {
+        triggerLevelComplete();
+      }
     }
 
     function render() {
@@ -357,6 +472,22 @@
     menuBtn.addEventListener("click", () => setScreen("menu"));
     togglePauseBtn.addEventListener("click", togglePause);
     resetBtn.addEventListener("click", resetSimulation);
+
+    tutorialDismissBtn.addEventListener("click", () => {
+      appState.tutorial.dismissed = true;
+      syncHeaderAndHud();
+      renderer.render(ctx, appState);
+    });
+    completeReplayBtn.addEventListener("click", startLevel);
+    completeNextBtn.addEventListener("click", () => {
+      const idx = CONFIG.LEVELS.findIndex((l) => l.id === appState.selectedLevelId);
+      const next = CONFIG.LEVELS[idx + 1];
+      if (next) {
+        selectLevel(next.id);
+        startLevel();
+      }
+    });
+    completeMenuBtn.addEventListener("click", () => setScreen("menu"));
 
     global.addEventListener("resize", handleResize);
     global.addEventListener("blur", () => {

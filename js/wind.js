@@ -142,9 +142,11 @@
 
     const eq = evaluateEqualization(appState, avgMeasured);
     const prevHold = appState.equalization ? appState.equalization.holdTime : 0;
+    const prevGoal = appState.equalization ? appState.equalization.holdGoal : 3.0;
     appState.equalization = {
       ...eq,
       holdTime: eq.isEqualized ? prevHold : 0,
+      holdGoal: prevGoal,
     };
   }
 

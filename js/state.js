@@ -67,6 +67,22 @@
         status: "unbalanced", // "equalized" | "near" | "unbalanced"
         isEqualized: false,
         holdTime: 0,
+        holdGoal: initialLevel.holdGoalSeconds || 3.0,
+      },
+      tutorial: {
+        active: Boolean(initialLevel.isTutorial),
+        dismissed: false,
+        targetIndex: initialLevel.tutorialTargetIndex ?? 2,
+        step: 1, // 1: select T3, 2: adjust angle, 3: equalize, 4: hold
+        targetSelected: false,
+        targetAdjusted: false,
+        startAngle: 0,
+      },
+      completion: {
+        completed: false,
+        time: 0,
+        accuracy: 100,
+        spread: 0,
       },
       water: {
         level: initialLevel.initialWater,
@@ -105,6 +121,23 @@
       status: "unbalanced",
       isEqualized: false,
       holdTime: 0,
+      holdGoal: level.holdGoalSeconds || 3.0,
+    };
+    const tutIdx = level.tutorialTargetIndex ?? 2;
+    state.tutorial = {
+      active: Boolean(level.isTutorial),
+      dismissed: false,
+      targetIndex: tutIdx,
+      step: 1,
+      targetSelected: false,
+      targetAdjusted: false,
+      startAngle: state.rotors[tutIdx] ? state.rotors[tutIdx].tiltAngle : 0,
+    };
+    state.completion = {
+      completed: false,
+      time: 0,
+      accuracy: 100,
+      spread: 0,
     };
     state.water.level = level.initialWater;
     state.water.slosh = 0;

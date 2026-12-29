@@ -29,6 +29,7 @@
     const eqSpreadEl = document.getElementById("hud-eq-spread");
     const eqBanner = document.getElementById("hud-eq-banner");
     const eqBannerDetail = document.getElementById("hud-eq-banner-detail");
+    const eqProgressFill = document.getElementById("hud-eq-progress-fill");
     const windTowersEl = document.getElementById("hud-wind-towers");
     const windZoneEl = document.getElementById("hud-wind-zone");
     const windDirArrow = document.getElementById("hud-wind-dir-arrow");
@@ -131,11 +132,17 @@
       }
       if (eqBanner) {
         eqBanner.classList.toggle("is-hidden", !eq.isEqualized);
-        if (eq.isEqualized && eqBannerDetail) {
-          eqBannerDetail.textContent =
-            eq.holdTime >= 0.5
-              ? `Δ ${eq.spread.toFixed(1)} ≤ ${eq.tolerance.toFixed(1)} km/h · Hold ${eq.holdTime.toFixed(1)}s`
-              : `Δ ${eq.spread.toFixed(1)} ≤ ${eq.tolerance.toFixed(1)} km/h`;
+        if (eq.isEqualized) {
+          const goal = eq.holdGoal || 3.0;
+          const pct = clamp((eq.holdTime / goal) * 100, 0, 100);
+          if (eqBannerDetail) {
+            eqBannerDetail.textContent = `Δ ${eq.spread.toFixed(1)} ≤ ${eq.tolerance.toFixed(1)} km/h · Hold ${eq.holdTime.toFixed(1)}/${goal.toFixed(1)}s`;
+          }
+          if (eqProgressFill) {
+            eqProgressFill.style.width = `${pct.toFixed(1)}%`;
+          }
+        } else if (eqProgressFill) {
+          eqProgressFill.style.width = "0%";
         }
       }
 
