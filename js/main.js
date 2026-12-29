@@ -47,6 +47,10 @@
       const result = rotorsApi.setRotorAngle(rotor, targetDeg);
       appState.anemometer.tiltAngle = result.angle;
       windApi.recalculateReadings(appState);
+      if (appState.running && Math.abs(result.delta) >= 0.5) {
+        // Subtle mechanical impulse along the connected cable when running
+        appState.gondola.swayAngle += result.delta * 0.0011;
+      }
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
@@ -219,8 +223,9 @@
         return;
       }
 
-      // Allow responsive keyboard angle adjustments even while paused.
+      // Allow responsive keyboard angle adjustments and feedback decay even while paused.
       applyKeyboardRotorInput(dt);
+      rotorsApi.decayRotorFeedback(appState.rotors, dt);
 
       if (!appState.running) return;
 

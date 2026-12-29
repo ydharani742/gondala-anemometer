@@ -417,6 +417,51 @@
     }
     ctx.stroke();
 
+    // Active cable-sheave tension pulse highlights when a rotor angle changes
+    if (state && state.screen === "playing" && state.rotors) {
+      for (let i = 0; i < env.towers.length; i += 1) {
+        const rotor = state.rotors[i];
+        if (!rotor || (rotor.changeFlash <= 0 && rotor.limitFlash <= 0)) continue;
+
+        const isLimit = rotor.limitFlash > rotor.changeFlash * 0.7;
+        const intensity = Math.max(rotor.changeFlash || 0, rotor.limitFlash || 0);
+        const rgb = isLimit ? "251, 191, 36" : "56, 189, 248";
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(${rgb}, ${(intensity * 0.65).toFixed(2)})`;
+        ctx.lineWidth = 3.2 + intensity * 3.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+
+        // Highlight both track cable spans connected directly to this tower
+        for (const spanIndex of [i, i + 1]) {
+          const span = env.spans[spanIndex];
+          if (!span) continue;
+          ctx.moveTo(span.start.x, span.start.y);
+          ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
+        }
+        ctx.stroke();
+
+        // Secondary pulse along the lower haul cable spans
+        ctx.strokeStyle = `rgba(${rgb}, ${(intensity * 0.4).toFixed(2)})`;
+        ctx.lineWidth = 2.0 + intensity * 1.6;
+        ctx.beginPath();
+        for (const spanIndex of [i, i + 1]) {
+          const span = env.spans[spanIndex];
+          if (!span) continue;
+          ctx.moveTo(span.start.x, span.start.y + haulOffset);
+          ctx.quadraticCurveTo(
+            span.control.x,
+            span.control.y + haulOffset,
+            span.end.x,
+            span.end.y + haulOffset
+          );
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Crisp inner emerald highlight on equalized tower spans
     if (isEqualized && env.spans.length >= 3) {
       ctx.save();
@@ -432,16 +477,86 @@
       ctx.restore();
     }
 
-    // Sheave pulley assemblies seated right over the track cable at each tower
-    for (const tower of env.towers) {
-      ctx.fillStyle = COLORS.towerSheave;
-      for (const dx of [-11, -4, 4, 11]) {
+    // Articulated sheave pulley assemblies physically linking each tower to both cables
+    const rotors = (state && state.rotors) || [];
+    for (let i = 0; i < env.towers.length; i += 1) {
+      const tower = env.towers[i];
+      const rotor = rotors[i] || { tiltAngle: 0, sheaveWheelPhase: 0, changeFlash: 0, limitFlash: 0 };
+      const isPlaying = state && state.screen === "playing";
+      const flash = isPlaying ? Math.max(rotor.changeFlash || 0, rotor.limitFlash || 0) : 0;
+      const isLimit = isPlaying && (rotor.limitFlash || 0) > (rotor.changeFlash || 0) * 0.7;
+      const rockRad = ((rotor.tiltAngle || 0) * 0.16 * Math.PI) / 180;
+      const wheelPhase = rotor.sheaveWheelPhase || 0;
+
+      // Lower yoke clamp connecting the tower cross-arm straight down to the haul cable
+      ctx.strokeStyle =
+        flash > 0.05
+          ? isLimit
+            ? "#fbbf24"
+            : "#38bdf8"
+          : COLORS.towerSteel;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(tower.anchorX - 9, tower.anchorY + 2);
+      ctx.lineTo(tower.anchorX - 9, tower.anchorY + haulOffset);
+      ctx.moveTo(tower.anchorX + 9, tower.anchorY + 2);
+      ctx.lineTo(tower.anchorX + 9, tower.anchorY + haulOffset);
+      ctx.stroke();
+
+      // Lower haul-cable guide rollers
+      for (const dx of [-9, 9]) {
+        ctx.fillStyle = COLORS.towerSheave;
         ctx.beginPath();
-        ctx.arc(tower.anchorX + dx, tower.anchorY + 2, 2.8, 0, Math.PI * 2);
+        ctx.arc(tower.anchorX + dx, tower.anchorY + haulOffset, 2.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.5)";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(
+          tower.anchorX + dx + Math.cos(wheelPhase) * 1.8,
+          tower.anchorY + haulOffset + Math.sin(wheelPhase) * 1.8
+        );
+        ctx.lineTo(
+          tower.anchorX + dx - Math.cos(wheelPhase) * 1.8,
+          tower.anchorY + haulOffset - Math.sin(wheelPhase) * 1.8
+        );
+        ctx.stroke();
       }
-      ctx.fillStyle = COLORS.towerSteelLight;
-      ctx.fillRect(tower.anchorX - 13, tower.anchorY - 1, 26, 2.4);
+
+      // Pivoting rocker beam & 4 spoked sheave pulleys seated on the track cable
+      ctx.save();
+      ctx.translate(tower.anchorX, tower.anchorY + 1);
+      ctx.rotate(rockRad);
+
+      ctx.fillStyle =
+        flash > 0.05
+          ? isLimit
+            ? "#fbbf24"
+            : "#7dd3fc"
+          : COLORS.towerSteelLight;
+      ctx.fillRect(-14, -2, 28, 3);
+
+      for (const dx of [-11, -4, 4, 11]) {
+        ctx.fillStyle = COLORS.towerSheave;
+        ctx.beginPath();
+        ctx.arc(dx, 1.5, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotating pulley spoke line so mechanical motion reads clearly
+        ctx.strokeStyle = flash > 0.05 ? "#f8fafc" : "rgba(203, 213, 225, 0.65)";
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(dx + Math.cos(wheelPhase) * 2.1, 1.5 + Math.sin(wheelPhase) * 2.1);
+        ctx.lineTo(dx - Math.cos(wheelPhase) * 2.1, 1.5 - Math.sin(wheelPhase) * 2.1);
+        ctx.stroke();
+      }
+
+      // Center pivot bolt connecting rocker beam to tower mast
+      ctx.fillStyle = flash > 0.05 ? (isLimit ? "#fbbf24" : "#38bdf8") : "#e2e8f0";
+      ctx.beginPath();
+      ctx.arc(0, -0.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -577,11 +692,48 @@
         ctx.restore();
       }
 
-      // Steel mounting strut bolted directly onto the cable-sheave assembly
+      // Steel mounting mast & dual articulating actuator struts bolted to the tower cross-arm
+      const flash = inPlaying ? Math.max(rotor.changeFlash || 0, rotor.limitFlash || 0) : 0;
+      const isLimit = inPlaying && (rotor.limitFlash || 0) > (rotor.changeFlash || 0) * 0.7;
+      const activeStroke =
+        flash > 0.05
+          ? isLimit
+            ? "#fbbf24"
+            : "#38bdf8"
+          : isSelected
+            ? COLORS.rotorSelected
+            : COLORS.towerSteel;
+
+      // Left & right linkage rods connect the tilting rotor collar down to the cross-arm & sheave
+      const collarX = pivot.x + Math.sin(tiltRad) * 6;
+      const collarY = pivot.y + 8 - (1 - Math.cos(tiltRad)) * 2;
+      ctx.strokeStyle = flash > 0.05 ? activeStroke : COLORS.towerSteelLight;
+      ctx.lineWidth = flash > 0.05 ? 2.1 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(tower.anchorX - 12, tower.anchorY + 1);
+      ctx.lineTo(collarX - 3, collarY);
+      ctx.moveTo(tower.anchorX + 12, tower.anchorY + 1);
+      ctx.lineTo(collarX + 3, collarY);
+      ctx.stroke();
+
+      // Expanding ripple ring radiating from pivot when angle changes
+      if (inPlaying && flash > 0.02) {
+        const rippleR = ROTORS.armRadius + 6 + (1 - flash) * 26;
+        const rgb = isLimit ? "251, 191, 36" : "56, 189, 248";
+        ctx.save();
+        ctx.strokeStyle = `rgba(${rgb}, ${(flash * 0.75).toFixed(2)})`;
+        ctx.lineWidth = 2.2 * flash + 0.8;
+        ctx.beginPath();
+        ctx.arc(pivot.x, pivot.y, rippleR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Main center mounting bracket bolted onto the cable-sheave assembly
       ctx.fillStyle = COLORS.towerSteel;
       ctx.fillRect(tower.anchorX - 4, tower.anchorY - 5, 8, 5);
-      ctx.strokeStyle = isSelected ? COLORS.rotorSelected : COLORS.towerSteel;
-      ctx.lineWidth = isSelected ? 2.8 : 2.2;
+      ctx.strokeStyle = activeStroke;
+      ctx.lineWidth = isSelected || flash > 0.05 ? 2.8 : 2.2;
       ctx.beginPath();
       ctx.moveTo(tower.anchorX, tower.anchorY - 2);
       ctx.lineTo(pivot.x, pivot.y + 8);
@@ -695,6 +847,33 @@
         ctx.fillRect(barX, barY, barW, 2.5);
         ctx.fillStyle = effPct >= 75 ? "#34d399" : effPct >= 45 ? "#fbbf24" : "#f87171";
         ctx.fillRect(barX, barY, (barW * effPct) / 100, 2.5);
+
+        // Floating angle-change delta feedback badge (+Δ° / LIMIT)
+        const showLimitBadge = rotor.limitFlash > 0.2;
+        const showDeltaBadge = rotor.deltaBadgeTimer > 0 && Math.abs(rotor.lastDeltaDeg) >= 0.5;
+        if (showLimitBadge || showDeltaBadge) {
+          const alpha = showLimitBadge
+            ? Math.min(1, rotor.limitFlash / 0.4)
+            : Math.min(1, rotor.deltaBadgeTimer / 0.45);
+          const floatOffset = showLimitBadge
+            ? (1 - rotor.limitFlash) * 10
+            : (0.85 - rotor.deltaBadgeTimer) * 14;
+          const roundedDelta = Math.round(rotor.lastDeltaDeg);
+          const deltaText = showLimitBadge
+            ? "LIMIT"
+            : `${roundedDelta > 0 ? "+" : ""}${roundedDelta}°`;
+
+          ctx.globalAlpha = alpha;
+          ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+          ctx.fillStyle = showLimitBadge ? "#fbbf24" : "#7dd3fc";
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+          ctx.lineWidth = 3;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.strokeText(deltaText, pivot.x, pillY - 4 - floatOffset);
+          ctx.fillText(deltaText, pivot.x, pillY - 4 - floatOffset);
+          ctx.globalAlpha = 1;
+        }
         ctx.restore();
       }
     }
