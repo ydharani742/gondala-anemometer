@@ -750,6 +750,34 @@ body {
   max-width: 520px;
 }
 
+.menu-card--complete.is-victory {
+  border-color: rgba(52, 211, 153, 0.72);
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.6), 0 0 36px rgba(16, 185, 129, 0.2);
+}
+
+.menu-card--complete.is-failure {
+  border-color: rgba(248, 113, 113, 0.72);
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.6), 0 0 36px rgba(239, 68, 68, 0.22);
+}
+
+.result-icon {
+  font-size: 2.1rem;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.result-tip {
+  margin: -10px auto 14px;
+  max-width: 430px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: rgba(127, 29, 29, 0.34);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: #fecaca;
+}
+
 .menu-eyebrow--success {
   color: var(--easy);
 }

@@ -16,6 +16,7 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 │   ├── wind.js         # Ambient wind, angle-based calculation & gauge equalization
 │   ├── water.js        # 10s rising water surges, lever submersion & lock guards
 │   ├── scoring.js      # Live equalization scoring, clear bonuses, stars & timer
+│   ├── conditions.js   # Victory, timeout, flooded & unsolvable-stage checks
 │   ├── progression.js  # Persistent level unlock & completion tracking (localStorage)
 │   ├── state.js        # Initial state factory, zone helpers, and reset helpers
 │   ├── renderer.js     # HiDPI canvas scene, articulated sheaves, cable pulses & rotors
@@ -66,3 +67,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 19 — Rising Water System**: Dedicated `js/water.js` module driving strict 10-second floodwater surges across Levels 4–6, single-source-of-truth waterline & lever elevation math, direct lower-lever hit-testing (dry levers can be dragged directly; submerged levers are strictly blocked), locked-control toast alerts, and `LOCKED` canvas flashes.
 - **Phase 20 — Score & Timer**: Per-level countdown timer (`90s / 100s / 110s / 60s / 70s / 80s`) with amber/red low-time cues and timeout failure modal, live equalization hold scoring (`+pts/s` scaled by accuracy & tightness), full stage-clear breakdown (`Clear + Accuracy + Precision + Time + Hold`), 1–3 star rating, and persistent `bestScore`/`bestStars`/total points on the main menu.
 - **Phase 21 — Pause & Restart**: Interactive frosted Pause overlay (`Resume`, `Restart Level`, `Guide`, `Main Menu`) with live `Score / Time Left / Water` snapshot, `P` and `Space` pause/resume shortcuts, and instant `R` / **Restart** reset that cleanly restores all rotor angles, water levels, unlocked levers, wind conditions, cable sway, timer, and score in one frame.
+- **Phase 22 — Win & Lose Conditions**: Dedicated `js/conditions.js` evaluator detecting **Victory** (all tower gauges held equalized), **Time's Up** (`00:00` remaining), **Flooded** (all lower levers submerged), and **Cannot Equalize** (locked levers make `Δ ≤ tolerance` mathematically impossible for `1.5s`), with distinct emerald/crimson result screens, icons, and actionable retry tips.

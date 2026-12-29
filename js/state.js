@@ -36,6 +36,7 @@
       deltaTime: 0,
       frameCount: 0,
       fps: 0,
+      unsolvableTime: 0,
 
       // Score tracking state
       score: {
@@ -135,6 +136,7 @@
     state.remainingTime = state.timeLimit;
     state.deltaTime = 0;
     state.frameCount = 0;
+    state.unsolvableTime = 0;
     state.score = {
       current: 0,
       holdBonus: 0,

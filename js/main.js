@@ -7,6 +7,7 @@
     wind: windApi,
     water: waterApi,
     scoring: scoringApi,
+    conditions: conditionsApi,
     progression: progressApi,
     state: stateApi,
     renderer,
@@ -33,9 +34,12 @@
     const tutorialBody = document.getElementById("tutorial-body");
     const tutorialDismissBtn = document.getElementById("tutorial-dismiss-btn");
     const completeOverlay = document.getElementById("complete-overlay");
+    const completeCard = document.getElementById("complete-card");
+    const completeIcon = document.getElementById("complete-icon");
     const completeEyebrow = document.getElementById("complete-eyebrow");
     const completeTitle = document.getElementById("complete-title");
     const completeSubtitle = document.getElementById("complete-subtitle");
+    const completeTip = document.getElementById("complete-tip");
     const completeStars = document.getElementById("complete-stars");
     const completeScore = document.getElementById("complete-score");
     const completeTime = document.getElementById("complete-time");
@@ -192,11 +196,29 @@
       const nextIndex = CONFIG.LEVELS.findIndex((l) => l.id === activeLevel.id) + 1;
       const hasNext = comp.completed && nextIndex > 0 && nextIndex < CONFIG.LEVELS.length;
 
+      if (completeCard) {
+        completeCard.classList.toggle("is-victory", Boolean(comp.completed));
+        completeCard.classList.toggle("is-failure", Boolean(comp.failed));
+      }
+      if (completeIcon) {
+        completeIcon.textContent = comp.failed
+          ? comp.failType === "timeout"
+            ? "⏰"
+            : comp.failType === "unsolvable"
+              ? "⚠️"
+              : "🌊"
+          : !hasNext && activeLevel.number === CONFIG.LEVELS.length
+            ? "🏆"
+            : "🎉";
+      }
+
       if (completeEyebrow) {
         completeEyebrow.textContent = comp.failed
           ? comp.failType === "timeout"
             ? "Time Expired"
-            : "Controls Submerged"
+            : comp.failType === "unsolvable"
+              ? "Stage Unsolvable"
+              : "Controls Submerged"
           : !hasNext && activeLevel.number === CONFIG.LEVELS.length
             ? "All 6 Levels Cleared"
             : "Stage Cleared";
@@ -207,8 +229,10 @@
 
       completeTitle.textContent = comp.failed
         ? comp.failType === "timeout"
-          ? `Time's Up!`
-          : `Level ${activeLevel.number} Flooded`
+          ? "Time's Up!"
+          : comp.failType === "unsolvable"
+            ? "Cannot Equalize"
+            : `Level ${activeLevel.number} Flooded`
         : !hasNext && activeLevel.number === CONFIG.LEVELS.length
           ? "Master Operator!"
           : `Level ${activeLevel.number} Complete!`;
@@ -217,6 +241,12 @@
         : !hasNext && activeLevel.number === CONFIG.LEVELS.length
           ? `Conquered ${activeLevel.name} across all ${appState.rotors.length} towers under gale winds and rising floodwater!`
           : `${activeLevel.name} gauges held equalized for ${(appState.equalization.holdGoal || 3).toFixed(1)}s.`;
+
+      if (completeTip) {
+        const showTip = Boolean(comp.failed && comp.tip);
+        completeTip.classList.toggle("is-hidden", !showTip);
+        if (showTip) completeTip.textContent = comp.tip;
+      }
 
       if (completeStars) {
         const showStars = comp.completed && comp.stars;
@@ -297,13 +327,14 @@
       renderer.render(ctx, appState);
     }
 
-    function triggerLevelFailed(reason, failType) {
+    function triggerLevelFailed(reason, failType, tip) {
       if (appState.completion.completed || appState.completion.failed) return;
       appState.completion = {
         completed: false,
         failed: true,
         failType: failType || "flooded",
         reason,
+        tip: tip || "",
         time: appState.elapsedTime,
         remainingTime: Math.max(0, appState.remainingTime),
         accuracy: appState.wind.accuracy ?? 100,
@@ -366,7 +397,12 @@
       } else if (appState.screen === "instructions") {
         statusValue.textContent = "Instructions";
       } else if (appState.completion && appState.completion.failed) {
-        statusValue.textContent = appState.completion.failType === "timeout" ? "Time's Up" : "Flooded";
+        statusValue.textContent =
+          appState.completion.failType === "timeout"
+            ? "Time's Up"
+            : appState.completion.failType === "unsolvable"
+              ? "Unsolvable"
+              : "Flooded";
       } else if (appState.completion && appState.completion.completed) {
         statusValue.textContent = "Complete";
       } else {
@@ -527,15 +563,7 @@
       } else if (waterOutcome.surged && !waterOutcome.allSubmerged) {
         showWaterAlert(`⚠ Floodwater surged +${appState.water.riseStep}%!`, 2.0);
       }
-
-      if (
-        waterOutcome.allSubmerged &&
-        !(appState.equalization && appState.equalization.isEqualized)
-      ) {
-        triggerLevelFailed(
-          `Rising water submerged all ${appState.rotors.length} lower control levers before the gauges were equalized.`
-        );
-      }
+      return waterOutcome;
     }
 
     function update(dt, rawDt) {
@@ -583,22 +611,15 @@
       appState.remainingTime = Math.max(0, appState.timeLimit - appState.elapsedTime);
       appState.frameCount += 1;
 
-      updateTelemetry(activeLevel, appState.elapsedTime, dt);
+      const waterOutcome = updateTelemetry(activeLevel, appState.elapsedTime, dt);
       scoringApi.updateLiveScore(appState, dt);
 
-      // Check level completion once gauges are held equalized for the goal duration.
-      const eq = appState.equalization;
-      if (eq && eq.isEqualized && eq.holdTime >= (eq.holdGoal || 3.0)) {
+      // Evaluate centralized win / lose conditions (victory, timeout, flooded, unsolvable).
+      const verdict = conditionsApi.evaluateConditions(appState, waterOutcome, dt);
+      if (verdict.outcome === "win") {
         triggerLevelComplete();
-        return;
-      }
-
-      // Check countdown timer expiration.
-      if (appState.remainingTime <= 0) {
-        triggerLevelFailed(
-          "The countdown expired before all tower gauges were held equalized.",
-          "timeout"
-        );
+      } else if (verdict.outcome === "lose") {
+        triggerLevelFailed(verdict.reason, verdict.failType, verdict.tip);
       }
     }
 
