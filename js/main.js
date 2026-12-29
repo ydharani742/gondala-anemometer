@@ -26,6 +26,7 @@
 
     const appState = stateApi.createInitialState();
     const heldKeys = new Set();
+    let shiftHeld = false;
     let dragState = null;
     let previewTime = 0;
     let instructionsReturnScreen = "menu";
@@ -39,18 +40,26 @@
       renderer.render(ctx, appState);
     }
 
+    function setSelectedRotorAngle(targetDeg) {
+      const rotor = appState.rotors && appState.rotors[appState.selectedRotorIndex];
+      if (!rotor) return;
+      const result = rotorsApi.setRotorAngle(rotor, targetDeg);
+      appState.anemometer.tiltAngle = result.angle;
+      rotor.efficiency = rotorsApi.getRotorEfficiency(result.angle, appState.wind.direction);
+      syncHeaderAndHud();
+      renderer.render(ctx, appState);
+    }
+
     function nudgeSelectedRotor(deltaDeg) {
       const rotor = appState.rotors && appState.rotors[appState.selectedRotorIndex];
       if (!rotor) return;
-      rotor.tiltAngle = rotorsApi.clampTilt(rotor.tiltAngle + deltaDeg);
-      appState.anemometer.tiltAngle = rotor.tiltAngle;
-      syncHeaderAndHud();
-      renderer.render(ctx, appState);
+      setSelectedRotorAngle(rotor.tiltAngle + deltaDeg);
     }
 
     const hud = createHudController({
       onSelectRotor: selectRotor,
       onNudgeRotor: nudgeSelectedRotor,
+      onSetRotorAngle: setSelectedRotorAngle,
     });
 
     function syncHeaderAndHud() {
@@ -87,6 +96,7 @@
     function setScreen(nextScreen) {
       appState.screen = nextScreen;
       heldKeys.clear();
+      shiftHeld = false;
       dragState = null;
       appState.hoveredRotorIndex = -1;
       canvas.style.cursor = "";
@@ -134,19 +144,27 @@
       renderer.render(ctx, appState);
     }
 
-    function updateTelemetry(level, t, dt) {
-      // Handle held tilt keys smoothly for the selected cable-sheave rotor.
+    function applyKeyboardRotorInput(dt) {
       let tiltDir = 0;
-      if (heldKeys.has("ArrowLeft") || heldKeys.has("KeyA")) tiltDir -= 1;
-      if (heldKeys.has("ArrowRight") || heldKeys.has("KeyD")) tiltDir += 1;
-
-      const selectedRotor = appState.rotors[appState.selectedRotorIndex];
-      if (tiltDir !== 0 && selectedRotor) {
-        selectedRotor.tiltAngle = rotorsApi.clampTilt(
-          selectedRotor.tiltAngle + tiltDir * CONFIG.ROTORS.adjustSpeedDegPerSec * dt
-        );
+      if (heldKeys.has("ArrowLeft") || heldKeys.has("KeyA") || heldKeys.has("KeyQ")) {
+        tiltDir -= 1;
+      }
+      if (heldKeys.has("ArrowRight") || heldKeys.has("KeyD") || heldKeys.has("KeyE")) {
+        tiltDir += 1;
       }
 
+      const selectedRotor = appState.rotors[appState.selectedRotorIndex];
+      if (tiltDir === 0 || !selectedRotor) return;
+
+      const rate =
+        CONFIG.ROTORS.adjustSpeedDegPerSec *
+        (shiftHeld ? CONFIG.ROTORS.fineMultiplier : 1);
+      const result = rotorsApi.setRotorAngle(selectedRotor, selectedRotor.tiltAngle + tiltDir * rate * dt);
+      appState.anemometer.tiltAngle = result.angle;
+      selectedRotor.efficiency = rotorsApi.getRotorEfficiency(result.angle, appState.wind.direction);
+    }
+
+    function updateTelemetry(level, t, dt) {
       const wave =
         Math.sin(t * 0.65) * level.windAmp +
         Math.pow(Math.max(0, Math.sin(t * 0.42 + 1.1)), 2) * level.windGustAmp;
@@ -170,6 +188,7 @@
       rotorsApi.updateRotors(appState.rotors, appState.wind, dt);
 
       // Sync cabin roof anemometer angle & spin to the selected rotor.
+      const selectedRotor = appState.rotors[appState.selectedRotorIndex];
       if (selectedRotor) {
         appState.anemometer.tiltAngle = selectedRotor.tiltAngle;
         appState.anemometer.rotorAngle =
@@ -209,6 +228,9 @@
           (appState.anemometer.rotorAngle + dt * activeLevel.previewRotorSpeed) % (Math.PI * 2);
         return;
       }
+
+      // Allow responsive keyboard angle adjustments even while paused.
+      applyKeyboardRotorInput(dt);
 
       if (!appState.running) return;
 
@@ -270,9 +292,15 @@
       if (dragState && event.pointerId === dragState.pointerId) {
         const rotor = appState.rotors[dragState.rotorIndex];
         if (rotor) {
-          const deltaDeg = (pt.x - dragState.startX) * 0.75;
-          rotor.tiltAngle = rotorsApi.clampTilt(dragState.startAngle + deltaDeg);
-          appState.anemometer.tiltAngle = rotor.tiltAngle;
+          const sens =
+            CONFIG.ROTORS.dragDegPerPx *
+            (event.shiftKey ? CONFIG.ROTORS.fineMultiplier : 1);
+          const result = rotorsApi.setRotorAngle(
+            rotor,
+            dragState.startAngle + (pt.x - dragState.startX) * sens
+          );
+          appState.anemometer.tiltAngle = result.angle;
+          rotor.efficiency = rotorsApi.getRotorEfficiency(result.angle, appState.wind.direction);
           syncHeaderAndHud();
           renderer.render(ctx, appState);
         }
@@ -283,6 +311,32 @@
       appState.hoveredRotorIndex = hoverIndex;
       canvas.style.cursor = hoverIndex !== -1 ? "pointer" : "";
     });
+
+    canvas.addEventListener("dblclick", (event) => {
+      if (appState.screen !== "playing") return;
+      const pt = getCanvasPoint(event);
+      const hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      if (hitIndex === -1) return;
+      selectRotor(hitIndex);
+      setSelectedRotorAngle(0);
+    });
+
+    canvas.addEventListener(
+      "wheel",
+      (event) => {
+        if (appState.screen !== "playing") return;
+        event.preventDefault();
+        const pt = getCanvasPoint(event);
+        const hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+        if (hitIndex !== -1 && hitIndex !== appState.selectedRotorIndex) {
+          selectRotor(hitIndex);
+        }
+        const direction = event.deltaY < 0 ? 1 : -1;
+        const step = event.shiftKey ? CONFIG.ROTORS.nudgeStep * 2 : CONFIG.ROTORS.wheelStep;
+        nudgeSelectedRotor(direction * step);
+      },
+      { passive: false }
+    );
 
     function endDrag(event) {
       if (!dragState || event.pointerId !== dragState.pointerId) return;
@@ -308,10 +362,15 @@
     resetBtn.addEventListener("click", resetSimulation);
 
     global.addEventListener("resize", handleResize);
-    global.addEventListener("blur", () => heldKeys.clear());
+    global.addEventListener("blur", () => {
+      heldKeys.clear();
+      shiftHeld = false;
+    });
 
     global.addEventListener("keydown", (event) => {
       if (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA") return;
+
+      shiftHeld = event.shiftKey;
 
       if (event.code === "Escape") {
         if (appState.screen === "instructions") {
@@ -335,11 +394,21 @@
       } else if (event.code === "Tab") {
         event.preventDefault();
         selectRotor((appState.selectedRotorIndex + 1) % appState.rotors.length);
+      } else if (event.code === "Digit0" || event.code === "KeyC") {
+        setSelectedRotorAngle(0);
+      } else if (event.code === "Home") {
+        event.preventDefault();
+        setSelectedRotorAngle(CONFIG.ROTORS.minTilt);
+      } else if (event.code === "End") {
+        event.preventDefault();
+        setSelectedRotorAngle(CONFIG.ROTORS.maxTilt);
       } else if (
         event.code === "ArrowLeft" ||
         event.code === "ArrowRight" ||
         event.code === "KeyA" ||
-        event.code === "KeyD"
+        event.code === "KeyD" ||
+        event.code === "KeyQ" ||
+        event.code === "KeyE"
       ) {
         if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
           event.preventDefault();
@@ -354,6 +423,7 @@
     });
 
     global.addEventListener("keyup", (event) => {
+      shiftHeld = event.shiftKey;
       heldKeys.delete(event.code);
     });
 

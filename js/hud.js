@@ -16,14 +16,7 @@
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }
 
-  function getRotorLabel(tiltDeg) {
-    const abs = Math.abs(tiltDeg);
-    if (abs <= 8) return "Head-on";
-    if (abs <= 26) return "Trimmed";
-    return "Feathered";
-  }
-
-  function createHudController({ onSelectRotor, onNudgeRotor } = {}) {
+  function createHudController({ onSelectRotor, onNudgeRotor, onSetRotorAngle } = {}) {
     const hud = document.getElementById("game-hud");
 
     // Wind gauge elements
@@ -36,12 +29,22 @@
 
     // Rotor angle elements
     const rotorArm = document.getElementById("hud-rotor-arm");
+    const rotorMinTick = document.getElementById("hud-rotor-min-tick");
+    const rotorMaxTick = document.getElementById("hud-rotor-max-tick");
     const rotorAngleEl = document.getElementById("hud-rotor-angle");
     const rotorEffEl = document.getElementById("hud-rotor-eff");
-    const rotorModeEl = document.getElementById("hud-rotor-mode");
+    const rotorLimitEl = document.getElementById("hud-rotor-limit");
     const rotorTabs = Array.from(document.querySelectorAll(".hud-tab[data-rotor-index]"));
     const rotorDecBtn = document.getElementById("hud-rotor-dec");
+    const rotorCenterBtn = document.getElementById("hud-rotor-center");
     const rotorIncBtn = document.getElementById("hud-rotor-inc");
+    const rotorSlider = document.getElementById("hud-rotor-slider");
+
+    // Sync slider bounds from shared CONFIG limits.
+    if (rotorSlider) {
+      rotorSlider.min = String(CONFIG.ROTORS.minTilt);
+      rotorSlider.max = String(CONFIG.ROTORS.maxTilt);
+    }
 
     // Water ballast elements
     const waterFill = document.getElementById("hud-water-fill");
@@ -67,6 +70,16 @@
       rotorDecBtn.addEventListener("click", () => onNudgeRotor(-CONFIG.ROTORS.nudgeStep));
       rotorIncBtn.addEventListener("click", () => onNudgeRotor(CONFIG.ROTORS.nudgeStep));
     }
+    if (onSetRotorAngle) {
+      if (rotorCenterBtn) {
+        rotorCenterBtn.addEventListener("click", () => onSetRotorAngle(0));
+      }
+      if (rotorSlider) {
+        rotorSlider.addEventListener("input", () => {
+          onSetRotorAngle(Number(rotorSlider.value));
+        });
+      }
+    }
 
     function setVisible(visible) {
       hud.classList.toggle("is-hidden", !visible);
@@ -74,7 +87,7 @@
     }
 
     function update(appState) {
-      const { WIND_GAUGE } = CONFIG;
+      const { WIND_GAUGE, ROTORS } = CONFIG;
       const level = stateApi.getLevelById(appState.selectedLevelId);
 
       // 1. Wind-speed gauge
@@ -92,21 +105,34 @@
       windZoneEl.className = `hud-pill hud-pill--${zone}`;
       windDirArrow.style.transform = `rotate(${Math.round(appState.wind.direction)}deg)`;
 
-      // 2. Selected tower rotor angle
+      // 2. Selected tower rotor angle & mechanical limits
       const activeRotor =
         (appState.rotors && appState.rotors[appState.selectedRotorIndex]) || null;
       const tilt = activeRotor
-        ? clamp(activeRotor.tiltAngle, CONFIG.ROTORS.minTilt, CONFIG.ROTORS.maxTilt)
-        : clamp(appState.anemometer.tiltAngle, -45, 45);
+        ? clamp(activeRotor.tiltAngle, ROTORS.minTilt, ROTORS.maxTilt)
+        : clamp(appState.anemometer.tiltAngle, ROTORS.minTilt, ROTORS.maxTilt);
+      const hitMin = tilt <= ROTORS.minTilt + 0.05;
+      const hitMax = tilt >= ROTORS.maxTilt - 0.05;
+      const atLimit = hitMin || hitMax;
       const effPct = activeRotor ? Math.round(activeRotor.efficiency * 100) : 100;
-      const signedTilt = `${tilt > 0.4 ? "+" : ""}${Math.round(tilt)}°`;
+      const roundedTilt = Math.round(tilt);
+      const signedTilt = `${roundedTilt > 0 ? "+" : ""}${roundedTilt}°`;
 
       rotorArm.setAttribute("transform", `rotate(${tilt.toFixed(1)} 32 34)`);
+      if (rotorMinTick) rotorMinTick.setAttribute("stroke", hitMin ? "#fbbf24" : "#94a3b8");
+      if (rotorMaxTick) rotorMaxTick.setAttribute("stroke", hitMax ? "#fbbf24" : "#94a3b8");
+
       rotorAngleEl.textContent = signedTilt;
-      if (rotorEffEl) {
-        rotorEffEl.textContent = `${effPct}%`;
+      if (rotorEffEl) rotorEffEl.textContent = `${effPct}%`;
+      if (rotorLimitEl) rotorLimitEl.classList.toggle("is-hidden", !atLimit);
+
+      rotorDecBtn.disabled = hitMin;
+      rotorIncBtn.disabled = hitMax;
+      if (rotorCenterBtn) rotorCenterBtn.disabled = Math.abs(tilt) < 0.5;
+      if (rotorSlider) {
+        rotorSlider.value = String(roundedTilt);
+        rotorSlider.classList.toggle("is-at-limit", atLimit);
       }
-      rotorModeEl.textContent = `${getRotorLabel(tilt)} · Drag or A/D`;
 
       for (const tab of rotorTabs) {
         const isActive = Number(tab.dataset.rotorIndex) === appState.selectedRotorIndex;

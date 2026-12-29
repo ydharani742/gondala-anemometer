@@ -186,9 +186,13 @@ body {
 }
 
 .hud-card--rotor {
-  flex: 1 1 232px;
-  max-width: 268px;
+  flex: 1 1 258px;
+  max-width: 292px;
   pointer-events: auto;
+}
+
+.hud-card-body--rotor {
+  flex: 1;
 }
 
 .hud-rotor-tabs {
@@ -247,9 +251,58 @@ body {
 }
 
 .hud-nudge-btn:focus-visible,
-.hud-tab:focus-visible {
+.hud-tab:focus-visible,
+.hud-slider:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+.hud-nudge-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+.hud-nudge-btn--center {
+  width: auto;
+  padding: 0 5px;
+  font-size: 0.68rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.hud-pill--limit {
+  color: var(--medium);
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(120, 53, 15, 0.45);
+  padding: 1px 5px;
+  font-size: 0.58rem;
+}
+
+.hud-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.hud-limit-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.62rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-slider {
+  flex: 1;
+  min-width: 0;
+  height: 5px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.hud-slider.is-at-limit {
+  accent-color: var(--medium);
 }
 
 .hud-card--status {

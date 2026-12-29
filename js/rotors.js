@@ -11,6 +11,25 @@
   }
 
   /**
+   * Apply a new tilt angle through a single limit-enforcing path.
+   * Returns metadata indicating whether the angle hit a mechanical limit.
+   */
+  function setRotorAngle(rotor, targetDeg) {
+    const { minTilt, maxTilt } = CONFIG.ROTORS;
+    const clamped = clampTilt(targetDeg);
+    if (rotor) {
+      rotor.tiltAngle = clamped;
+    }
+    return {
+      angle: clamped,
+      clamped: clamped !== targetDeg,
+      hitMin: clamped <= minTilt,
+      hitMax: clamped >= maxTilt,
+      atLimit: clamped <= minTilt || clamped >= maxTilt,
+    };
+  }
+
+  /**
    * Compute rotor aerodynamic capture efficiency (0..1) from its tilt angle
    * relative to the incoming wind direction. Head-on alignment (0 deg offset)
    * produces maximum spin speed; feathering away slows rotation.
@@ -98,6 +117,7 @@
 
   global.GondolaApp.rotors = {
     clampTilt,
+    setRotorAngle,
     getRotorEfficiency,
     createInitialRotors,
     getRotorPivot,

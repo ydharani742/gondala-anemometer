@@ -528,13 +528,31 @@
       ctx.save();
       ctx.translate(pivot.x, pivot.y);
 
-      // Small angle reference arc spanning -60° to +60°
+      // Small angle reference arc spanning -60° to +60° with mechanical limit stops
       if (inPlaying) {
+        const arcR = ROTORS.armRadius + 4;
+        const minA = -Math.PI / 2 + (ROTORS.minTilt * Math.PI) / 180;
+        const maxA = -Math.PI / 2 + (ROTORS.maxTilt * Math.PI) / 180;
+        const hitMin = rotor.tiltAngle <= ROTORS.minTilt + 0.25;
+        const hitMax = rotor.tiltAngle >= ROTORS.maxTilt - 0.25;
+
         ctx.strokeStyle = COLORS.rotorArc;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(0, 0, ROTORS.armRadius + 4, -Math.PI / 2 - Math.PI / 3, -Math.PI / 2 + Math.PI / 3);
+        ctx.arc(0, 0, arcR, minA, maxA);
         ctx.stroke();
+
+        // Limit stop ticks
+        const drawStop = (angle, active) => {
+          ctx.strokeStyle = active ? "#fbbf24" : "rgba(248, 250, 252, 0.55)";
+          ctx.lineWidth = active ? 2.4 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(angle) * (arcR - 3), Math.sin(angle) * (arcR - 3));
+          ctx.lineTo(Math.cos(angle) * (arcR + 4), Math.sin(angle) * (arcR + 4));
+          ctx.stroke();
+        };
+        drawStop(minA, hitMin);
+        drawStop(maxA, hitMax);
       }
 
       ctx.rotate(tiltRad);
@@ -571,9 +589,15 @@
         const pillX = pivot.x - pillW / 2;
         const pillY = pivot.y - ROTORS.armRadius - 22;
 
+        const hitLimit =
+          rotor.tiltAngle <= ROTORS.minTilt + 0.25 || rotor.tiltAngle >= ROTORS.maxTilt - 0.25;
         ctx.fillStyle = isSelected ? "rgba(8, 47, 73, 0.92)" : COLORS.towerLabelBg;
-        ctx.strokeStyle = isSelected ? COLORS.rotorSelected : "rgba(148, 163, 184, 0.45)";
-        ctx.lineWidth = isSelected ? 1.5 : 1;
+        ctx.strokeStyle = hitLimit
+          ? "#fbbf24"
+          : isSelected
+            ? COLORS.rotorSelected
+            : "rgba(148, 163, 184, 0.45)";
+        ctx.lineWidth = isSelected || hitLimit ? 1.5 : 1;
         ctx.beginPath();
         ctx.roundRect(pillX, pillY, pillW, pillH, 4);
         ctx.fill();
