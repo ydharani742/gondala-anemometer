@@ -243,6 +243,7 @@
         !(appState.completion && appState.completion.completed) &&
         (Boolean(level.showTowerGauges) || rotors.length > 3);
       if (towerGaugesContainer) {
+        towerGaugesContainer.dataset.towerCount = String(rotors.length);
         towerGaugesContainer.classList.toggle("is-hidden", !showStrip);
         towerGaugesContainer.setAttribute("aria-hidden", String(!showStrip));
         if (showStrip) {

@@ -38,10 +38,16 @@
   function drawSky(ctx, width, height, env, state) {
     const { COLORS } = CONFIG;
     const activeLevel = state ? getActiveLevel(state) : null;
-    const isStorm = Boolean(activeLevel && activeLevel.stormAtmosphere);
+    const stormMode = activeLevel && activeLevel.stormAtmosphere;
+    const isFinale = stormMode === "finale";
+    const isStorm = Boolean(stormMode);
 
     const skyGradient = ctx.createLinearGradient(0, 0, 0, height * 0.85);
-    if (isStorm) {
+    if (isFinale) {
+      skyGradient.addColorStop(0, "#111c33");
+      skyGradient.addColorStop(0.55, "#283e5e");
+      skyGradient.addColorStop(1, "#6b85a1");
+    } else if (isStorm) {
       skyGradient.addColorStop(0, "#1f3a5c");
       skyGradient.addColorStop(0.55, "#42688c");
       skyGradient.addColorStop(1, "#9bb8cf");
@@ -56,20 +62,31 @@
     // Soft daylight sun with gentle halo (dimmed behind haze in storm stages)
     const { sun } = env;
     const glow = ctx.createRadialGradient(sun.x, sun.y, sun.radius * 0.3, sun.x, sun.y, sun.radius * 3.2);
-    glow.addColorStop(0, isStorm ? "rgba(226, 232, 240, 0.22)" : COLORS.sunGlow);
+    glow.addColorStop(
+      0,
+      isFinale ? "rgba(191, 219, 254, 0.14)" : isStorm ? "rgba(226, 232, 240, 0.22)" : COLORS.sunGlow
+    );
     glow.addColorStop(1, "rgba(255, 248, 214, 0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, sun.radius * 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = isStorm ? "rgba(241, 245, 249, 0.72)" : COLORS.sunCore;
+    ctx.fillStyle = isFinale
+      ? "rgba(226, 232, 240, 0.45)"
+      : isStorm
+        ? "rgba(241, 245, 249, 0.72)"
+        : COLORS.sunCore;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, sun.radius, 0, Math.PI * 2);
     ctx.fill();
 
     // Subtle crisp high-altitude clouds
-    ctx.fillStyle = isStorm ? "rgba(203, 213, 225, 0.62)" : COLORS.cloud;
+    ctx.fillStyle = isFinale
+      ? "rgba(148, 163, 184, 0.48)"
+      : isStorm
+        ? "rgba(203, 213, 225, 0.62)"
+        : COLORS.cloud;
     for (const cloud of env.clouds) {
       const s = Math.max(0.5, cloud.scale);
       ctx.save();
@@ -1201,6 +1218,32 @@
     ctx.restore();
   }
 
+  function drawTempestRain(ctx, width, height, state) {
+    if (state.screen !== "playing") return;
+    const activeLevel = getActiveLevel(state);
+    if (!activeLevel || activeLevel.stormAtmosphere !== "finale") return;
+
+    const t = state.elapsedTime || 0;
+    const windSpeed = state.wind.ambientSpeed || state.wind.speed || 40;
+    const slantX = 14 + windSpeed * 0.28;
+    const dropLenY = 20;
+    const dropCount = 46;
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.26)";
+    ctx.lineWidth = 1.25;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i < dropCount; i += 1) {
+      const rx = ((i * 173 + t * (260 + windSpeed * 4.5)) % (width + 120) + (width + 120)) % (width + 120) - 60;
+      const ry = ((i * 97 + t * 520) % (height + 80)) - 40;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx + slantX, ry + dropLenY);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawOverlay(ctx, width, height, state) {
     const { COLORS } = CONFIG;
 
@@ -1246,6 +1289,7 @@
     drawRisingWater(ctx, width, height, state);
     drawSheaveRotors(ctx, env, state);
     drawPlaceholderGondola(ctx, env, state);
+    drawTempestRain(ctx, width, height, state);
     drawOverlay(ctx, width, height, state);
   }
 

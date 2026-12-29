@@ -150,7 +150,11 @@
       const hasNext = comp.completed && nextIndex > 0 && nextIndex < CONFIG.LEVELS.length;
 
       if (completeEyebrow) {
-        completeEyebrow.textContent = comp.failed ? "Controls Submerged" : "Stage Cleared";
+        completeEyebrow.textContent = comp.failed
+          ? "Controls Submerged"
+          : !hasNext && activeLevel.number === CONFIG.LEVELS.length
+            ? "All 6 Levels Cleared"
+            : "Stage Cleared";
         completeEyebrow.className = comp.failed
           ? "menu-eyebrow menu-eyebrow--danger"
           : "menu-eyebrow menu-eyebrow--success";
@@ -158,10 +162,14 @@
 
       completeTitle.textContent = comp.failed
         ? `Level ${activeLevel.number} Flooded`
-        : `Level ${activeLevel.number} Complete!`;
+        : !hasNext && activeLevel.number === CONFIG.LEVELS.length
+          ? "Master Operator!"
+          : `Level ${activeLevel.number} Complete!`;
       completeSubtitle.textContent = comp.failed
         ? comp.reason || "Rising water submerged all lower control levers before equalization."
-        : `${activeLevel.name} gauges held equalized for ${(appState.equalization.holdGoal || 3).toFixed(1)}s.`;
+        : !hasNext && activeLevel.number === CONFIG.LEVELS.length
+          ? `Conquered ${activeLevel.name} across all ${appState.rotors.length} towers under gale winds and rising floodwater!`
+          : `${activeLevel.name} gauges held equalized for ${(appState.equalization.holdGoal || 3).toFixed(1)}s.`;
       completeTime.textContent = formatClock(comp.time);
       completeAccuracy.textContent = `${comp.accuracy}%`;
       completeSpread.textContent = `Δ ${comp.spread.toFixed(1)}`;

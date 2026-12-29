@@ -29,7 +29,7 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 
 ## Controls
 
-- **Main Menu**: Select a level (`Calm Valley`, `Ridge Crosswind`, or `Summit Gale`), click **Play**, or open **Instructions**.
+- **Main Menu**: Select any of the 6 levels (`Calm Valley`, `Ridge Crosswind`, `Swaying Pass`, `Flooded Valley`, `Stormfront Span`, or `Summit Tempest`), click **Play**, or open **Instructions**.
 - **Select Sheave Rotor**: Click a tower rotor (`T1`, `T2`, `T3`) on the canvas, press **`1`/`2`/`3`** or **`Tab`**, or click the **T1 / T2 / T3** pills in the HUD.
 - **Adjust Rotor Angle** (clamped strictly to **`-60°` … `+60°`**):
   - **Keyboard**: Hold **`A`/`D`**, **`Q`/`E`**, or **`←`/`→`** (hold **`Shift`** for fine precision); **`0`** or **`C`** centers to `0°`; **`Home`** / **`End`** jump to `−60°` / `+60°`.
@@ -57,3 +57,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 13 — Level 3 (Swaying Pass)**: Mild shifting crosswind (`±26°`) drives gradual dynamic cable sway (track & haul cables physically undulate with the gondola locked to the live swayed curve) and a live `Sway Low / Mild / High` HUD pill; equalizing readings damps sway by 35% while players reposition rotors to hold `Δ ≤ 2.3 km/h` for `4.0s`.
 - **Phase 14 — Level 4 (Flooded Valley)**: Translucent rising floodwater surges `+18%` every `10s` with animated waves, foam crest, bubbles, dashed `NEXT SURGE` waterline, and live HUD countdown. Staggered lower control levers (`T1: 38%`, `T2: 56%`, `T3: 74%`, `T4: 92%`) physically submerge and lock their rotors as the water rises—if all four levers flood before equalizing, the run ends with a `Flooded` retry modal.
 - **Phase 15 — Level 5 (Stormfront Span)**: Combines 5 towers (`T1`–`T5`), storm-tinted skies, strong shifting crosswind (`30–46 km/h`, `±28°` drift, `Sway High` cable motion), rising floodwater (`+15%` every `10s`, locking `T1`–`T5` levers at `36/51/66/81/96%`), and a tight `Δ ≤ 1.6 km/h` equalization tolerance held for `4.0s`.
+- **Phase 16 — Level 6 (Summit Tempest — Finale)**: Final challenge combining 6 towers (`T1`–`T6`), dark tempest skies with slanted wind-driven rain/sleet, gale crosswinds (`36–58 km/h`, `±34°` drift), heavy cable sway, faster flood surges (`+13%` every `9s`, locking `T1`–`T6` levers at `34/47/60/73/86/98%`), `Extreme` difficulty badge, `Δ ≤ 1.5 km/h` tolerance held for `4.5s`, and a **Master Operator!** victory finale modal.

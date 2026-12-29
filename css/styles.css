@@ -479,6 +479,25 @@ body {
   z-index: 2;
 }
 
+.hud-tower-gauges[data-tower-count="6"] {
+  gap: 6px;
+}
+
+.hud-tower-gauges[data-tower-count="6"] .tower-gauge-card {
+  gap: 5px;
+  padding: 5px 7px;
+}
+
+.hud-tower-gauges[data-tower-count="6"] .tower-gauge-svg {
+  width: 40px;
+  height: 25px;
+  flex: 0 0 40px;
+}
+
+.hud-tower-gauges[data-tower-count="6"] .tower-gauge-meta {
+  min-width: 50px;
+}
+
 .tower-gauge-card {
   appearance: none;
   flex: 0 0 auto;
@@ -768,6 +787,12 @@ body {
 .hud-pill--eq-unbalanced {
   color: var(--hard);
   border-color: rgba(248, 113, 113, 0.35);
+}
+
+.hud-pill--diff-extreme,
+.level-difficulty--extreme {
+  color: #f472b6;
+  border-color: rgba(244, 114, 182, 0.45);
 }
 
 .hud-water-tank {
