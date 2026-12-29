@@ -6,6 +6,7 @@
     state: stateApi,
     renderer,
     createGameLoop,
+    createHudController,
     createMenuController,
   } = global.GondolaApp;
 
@@ -23,6 +24,7 @@
     const frameValue = document.getElementById("frame-value");
 
     const appState = stateApi.createInitialState();
+    const hud = createHudController();
     let previewTime = 0;
     let instructionsReturnScreen = "menu";
 
@@ -34,6 +36,11 @@
       menuBtn.classList.toggle("is-hidden", !inPlaying);
       togglePauseBtn.classList.toggle("is-hidden", !inPlaying);
       resetBtn.classList.toggle("is-hidden", !inPlaying);
+
+      hud.setVisible(inPlaying);
+      if (inPlaying) {
+        hud.update(appState);
+      }
 
       levelValue.textContent = `${activeLevel.number} · ${activeLevel.name}`;
       if (appState.screen === "menu") {
@@ -93,6 +100,41 @@
       renderer.render(ctx, appState);
     }
 
+    function updateTelemetry(level, t, dt) {
+      const wave =
+        Math.sin(t * 0.65) * level.windAmp +
+        Math.pow(Math.max(0, Math.sin(t * 0.42 + 1.1)), 2) * level.windGustAmp;
+      const windSpeed = Math.min(
+        CONFIG.WIND_GAUGE.max,
+        Math.max(CONFIG.WIND_GAUGE.min, level.windBase + wave)
+      );
+
+      appState.wind.speed = windSpeed;
+      appState.wind.direction = Math.sin(t * 0.35) * 14;
+      appState.wind.zone = stateApi.getWindZone(windSpeed);
+
+      // Gust peak tracks recent highs and gently decays.
+      if (windSpeed > appState.wind.gustPeak) {
+        appState.wind.gustPeak = windSpeed;
+      } else {
+        appState.wind.gustPeak = Math.max(windSpeed, appState.wind.gustPeak - dt * 1.6);
+      }
+
+      // Preview rotor head angle and cabin ballast slosh driven by gusts.
+      const gustFactor = (windSpeed - level.windBase) / Math.max(1, level.windAmp + level.windGustAmp);
+      appState.anemometer.tiltAngle = gustFactor * level.rotorTiltAmp;
+      appState.water.slosh = Math.sin(t * level.previewSwayFreq) * Math.min(1, 0.25 + windSpeed / 60);
+
+      // Cup rotor spin rate tracks live wind speed.
+      const spinRate = 1.2 + windSpeed * 0.32;
+      appState.anemometer.rotorAngle =
+        (appState.anemometer.rotorAngle + dt * spinRate) % (Math.PI * 2);
+
+      // Gentle cable sway scaled by wind speed.
+      const swayAmp = level.previewSwayAmp * (0.75 + 0.35 * Math.max(0, gustFactor));
+      appState.gondola.swayAngle = Math.sin(t * level.previewSwayFreq) * swayAmp;
+    }
+
     function update(dt, rawDt) {
       if (rawDt > 0) {
         const instantFps = 1 / rawDt;
@@ -107,6 +149,7 @@
       // Keep the alpine tramway gently animated behind the menu/instructions screen.
       if (appState.screen !== "playing") {
         previewTime += dt;
+        appState.anemometer.tiltAngle = 0;
         appState.gondola.swayAngle =
           Math.sin(previewTime * activeLevel.previewSwayFreq) * activeLevel.previewSwayAmp;
         appState.anemometer.rotorAngle =
@@ -120,11 +163,7 @@
       appState.elapsedTime += dt;
       appState.frameCount += 1;
 
-      // Placeholder motion driven by selected level until full wind physics phase.
-      appState.gondola.swayAngle =
-        Math.sin(appState.elapsedTime * activeLevel.previewSwayFreq) * activeLevel.previewSwayAmp;
-      appState.anemometer.rotorAngle =
-        (appState.anemometer.rotorAngle + dt * activeLevel.previewRotorSpeed) % (Math.PI * 2);
+      updateTelemetry(activeLevel, appState.elapsedTime, dt);
     }
 
     function render() {

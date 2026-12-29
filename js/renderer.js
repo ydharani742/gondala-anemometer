@@ -460,55 +460,44 @@
     ctx.fillRect(-cabinW / 2 + 7, cabinY + 6, 17, 10);
     ctx.fillRect(3, cabinY + 6, 17, 10);
 
-    // Placeholder roof-mounted anemometer driven by the main loop
+    // Roof-mounted anemometer tilted by state.anemometer.tiltAngle
     const mastX = cabinW / 2 - 11;
-    const mastTopY = cabinY - 16;
+    const mastBaseY = cabinY;
+    const tiltRad = ((state.anemometer.tiltAngle || 0) * Math.PI) / 180;
+    const cupOffset = Math.cos(state.anemometer.rotorAngle) * 8;
+
+    ctx.save();
+    ctx.translate(mastX, mastBaseY);
+    ctx.rotate(tiltRad);
+
     ctx.strokeStyle = COLORS.anemometerMast;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(mastX, cabinY);
-    ctx.lineTo(mastX, mastTopY);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -16);
     ctx.stroke();
 
-    const cupOffset = Math.cos(state.anemometer.rotorAngle) * 8;
     ctx.beginPath();
-    ctx.moveTo(mastX - 8, mastTopY);
-    ctx.lineTo(mastX + 8, mastTopY);
+    ctx.moveTo(-8, -16);
+    ctx.lineTo(8, -16);
     ctx.stroke();
 
     ctx.fillStyle = COLORS.anemometerCup;
     ctx.beginPath();
-    ctx.arc(mastX + cupOffset, mastTopY, 2.8, 0, Math.PI * 2);
-    ctx.arc(mastX - cupOffset, mastTopY, 2.8, 0, Math.PI * 2);
+    ctx.arc(cupOffset, -16, 2.8, 0, Math.PI * 2);
+    ctx.arc(-cupOffset, -16, 2.8, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     ctx.restore();
   }
 
   function drawOverlay(ctx, width, height, state) {
-    const { COLORS, LEVELS } = CONFIG;
-
-    ctx.save();
-    if (state.screen === "playing") {
-      const level = LEVELS.find((l) => l.id === state.selectedLevelId) || LEVELS[0];
-      ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-      const label = `LVL ${level.number}: ${level.name.toUpperCase()}  |  ${level.windRange}`;
-      const metrics = ctx.measureText(label);
-      const padX = 10;
-      const boxH = 24;
-
-      ctx.fillStyle = COLORS.hudBadgeBg;
-      ctx.beginPath();
-      ctx.roundRect(12, 12, metrics.width + padX * 2, boxH, 6);
-      ctx.fill();
-
-      ctx.fillStyle = COLORS.textHudDark;
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, 12 + padX, 12 + boxH / 2 + 0.5);
-    }
+    const { COLORS } = CONFIG;
 
     if (state.screen === "playing" && !state.running) {
-      ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
       ctx.fillRect(0, 0, width, height);
 
       ctx.fillStyle = COLORS.textPrimary;
@@ -516,8 +505,8 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("PAUSED", width / 2, height / 2);
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   function render(ctx, state) {
