@@ -17,6 +17,7 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 │   ├── water.js        # 10s rising water surges, lever submersion & lock guards
 │   ├── scoring.js      # Live equalization scoring, clear bonuses, stars & timer
 │   ├── conditions.js   # Victory, timeout, flooded & unsolvable-stage checks
+│   ├── audio.js        # Procedural Web Audio wind bed, gusts, surges & chimes
 │   ├── progression.js  # Persistent level unlock & completion tracking (localStorage)
 │   ├── state.js        # Initial state factory, zone helpers, and reset helpers
 │   ├── renderer.js     # HiDPI canvas scene, articulated sheaves, cable pulses & rotors
@@ -42,6 +43,7 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Guide** (during play): Open the illustrated instructions overlay and return straight back to your run.
 - **Space** / **P** or **Pause / Resume**: Open/close the interactive Pause overlay (`Resume`, `Restart Level`, `Guide`, `Main Menu`).
 - **R** or **Restart**: Instant restart — resets all rotor angles, water levels, wind conditions, cable sway, score, and remaining time immediately.
+- **M** or **Sound: On/Off**: Toggle procedural Web Audio sound effects (persisted in `localStorage`).
 - **Esc** or **Menu**: Return to the previous screen / main menu.
 
 ## Implemented Phases
@@ -68,3 +70,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 20 — Score & Timer**: Per-level countdown timer (`90s / 100s / 110s / 60s / 70s / 80s`) with amber/red low-time cues and timeout failure modal, live equalization hold scoring (`+pts/s` scaled by accuracy & tightness), full stage-clear breakdown (`Clear + Accuracy + Precision + Time + Hold`), 1–3 star rating, and persistent `bestScore`/`bestStars`/total points on the main menu.
 - **Phase 21 — Pause & Restart**: Interactive frosted Pause overlay (`Resume`, `Restart Level`, `Guide`, `Main Menu`) with live `Score / Time Left / Water` snapshot, `P` and `Space` pause/resume shortcuts, and instant `R` / **Restart** reset that cleanly restores all rotor angles, water levels, unlocked levers, wind conditions, cable sway, timer, and score in one frame.
 - **Phase 22 — Win & Lose Conditions**: Dedicated `js/conditions.js` evaluator detecting **Victory** (all tower gauges held equalized), **Time's Up** (`00:00` remaining), **Flooded** (all lower levers submerged), and **Cannot Equalize** (locked levers make `Δ ≤ tolerance` mathematically impossible for `1.5s`), with distinct emerald/crimson result screens, icons, and actionable retry tips.
+- **Phase 23 — Sound & Animations**: Zero-dependency Web Audio synthesizer (`js/audio.js`) generating dynamic alpine wind & gust whistles, rotor ticks, limit/locked thuds, water surge whooshes, equalization chimes, and win/loss cues (with `M` / header mute toggle); plus motion-blur rotor spin ellipses, dual-layer parallax water waves with caustic shimmer & surge splash droplets, traveling emerald cable shimmer beads, and expanding equalization celebration shockwaves.

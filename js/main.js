@@ -8,6 +8,7 @@
     water: waterApi,
     scoring: scoringApi,
     conditions: conditionsApi,
+    createAudioController,
     progression: progressApi,
     state: stateApi,
     renderer,
@@ -19,6 +20,7 @@
   function init() {
     const canvas = document.getElementById("game-canvas");
     const ctx = canvas.getContext("2d");
+    const soundBtn = document.getElementById("sound-btn");
     const guideBtn = document.getElementById("guide-btn");
     const menuBtn = document.getElementById("menu-btn");
     const togglePauseBtn = document.getElementById("toggle-pause-btn");
@@ -63,7 +65,32 @@
 
     const appState = stateApi.createInitialState();
     appState.progress = progressApi.loadProgress();
+    appState.eqFlash = 0;
+    const audio = createAudioController();
+    let wasEqualized = false;
     let waterAlertTimer = 0;
+
+    function syncSoundBtn() {
+      if (!soundBtn) return;
+      const muted = audio.isMuted();
+      soundBtn.textContent = muted ? "Sound: Off" : "Sound: On";
+      soundBtn.classList.toggle("is-muted", muted);
+      soundBtn.setAttribute("aria-pressed", String(muted));
+    }
+
+    function toggleSound() {
+      audio.toggleMute();
+      syncSoundBtn();
+    }
+
+    function checkEqualizationTransition() {
+      const nowEq = Boolean(appState.equalization && appState.equalization.isEqualized);
+      if (nowEq && !wasEqualized && appState.screen === "playing") {
+        appState.eqFlash = 1;
+        audio.playEqualizedChime();
+      }
+      wasEqualized = nowEq;
+    }
 
     function showWaterAlert(message, duration, variant) {
       waterAlertTimer = duration || 2.4;
@@ -102,13 +129,20 @@
       if (!rotor) return;
       const result = rotorsApi.setRotorAngle(rotor, targetDeg);
       if (result.locked) {
+        audio.playLimitThud(true);
         showWaterAlert(`${rotor.label} lower control lever is submerged — locked!`, 2.0);
         syncHeaderAndHud();
         renderer.render(ctx, appState);
         return;
       }
+      if (result.clamped) {
+        audio.playLimitThud(false);
+      } else if (Math.abs(result.delta) >= 0.4) {
+        audio.playRotorTick(result.angle);
+      }
       appState.anemometer.tiltAngle = result.angle;
       windApi.recalculateReadings(appState);
+      checkEqualizationTransition();
       if (appState.running && Math.abs(result.delta) >= 0.5) {
         // Subtle mechanical impulse along the connected cable when running
         appState.gondola.swayAngle += result.delta * 0.0011;
@@ -323,6 +357,8 @@
         breakdown,
       };
       menu.buildLevelCards(appState.selectedLevelId, appState.progress);
+      appState.eqFlash = 1;
+      audio.playVictoryFanfare();
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
@@ -343,6 +379,7 @@
         stars: 0,
         breakdown: null,
       };
+      audio.playFailureTone();
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
@@ -447,6 +484,8 @@
       if (!progressApi.isLevelUnlocked(appState.progress, level)) return;
       instructionsReturnScreen = "menu";
       stateApi.resetRunState(appState);
+      wasEqualized = false;
+      appState.eqFlash = 0;
       renderer.resizeCanvas(canvas, ctx, appState);
       windApi.recalculateReadings(appState);
       appState.wind.gustPeak = appState.wind.speed;
@@ -507,8 +546,16 @@
         CONFIG.ROTORS.adjustSpeedDegPerSec *
         (shiftHeld ? CONFIG.ROTORS.fineMultiplier : 1);
       const result = rotorsApi.setRotorAngle(selectedRotor, selectedRotor.tiltAngle + tiltDir * rate * dt);
+      if (result.locked) {
+        audio.playLimitThud(true);
+      } else if (result.clamped) {
+        audio.playLimitThud(false);
+      } else if (Math.abs(result.delta) >= 0.25) {
+        audio.playRotorTick(result.angle);
+      }
       appState.anemometer.tiltAngle = result.angle;
       windApi.recalculateReadings(appState);
+      checkEqualizationTransition();
     }
 
     function updateTelemetry(level, t, dt) {
@@ -559,10 +606,14 @@
       const waterOutcome = waterApi.updateWaterSystem(appState, level, dt);
       if (waterOutcome.newlySubmerged.length > 0) {
         const names = waterOutcome.newlySubmerged.map((r) => r.label).join(", ");
+        audio.playWaterSurge();
+        audio.playLimitThud(true);
         showWaterAlert(`⚠ Water surge! ${names} lower lever submerged — control locked.`, 3.0);
       } else if (waterOutcome.surged && !waterOutcome.allSubmerged) {
+        audio.playWaterSurge();
         showWaterAlert(`⚠ Floodwater surged +${appState.water.riseStep}%!`, 2.0);
       }
+      checkEqualizationTransition();
       return waterOutcome;
     }
 
@@ -600,7 +651,17 @@
         appState.completion && (appState.completion.completed || appState.completion.failed)
       );
       rotorsApi.decayRotorFeedback(appState.rotors, dt);
+      if (appState.eqFlash > 0) {
+        appState.eqFlash = Math.max(0, appState.eqFlash - dt * 1.35);
+      }
       updateWaterAlert(dt);
+
+      // Modulate continuous alpine wind audio based on active play state & wind speed.
+      audio.updateWindBed(
+        appState.wind.ambientSpeed,
+        appState.cableSway ? appState.cableSway.force : 0,
+        appState.running && !runEnded
+      );
 
       if (!appState.running || runEnded) return;
 
@@ -657,6 +718,8 @@
 
       // Reset rotor angles, water levels, wind conditions, cable sway, score & timer.
       stateApi.resetRunState(appState);
+      wasEqualized = false;
+      appState.eqFlash = 0;
       renderer.resizeCanvas(canvas, ctx, appState);
       windApi.recalculateReadings(appState);
       appState.wind.gustPeak = appState.wind.speed;
@@ -677,6 +740,7 @@
 
     canvas.addEventListener("pointerdown", (event) => {
       if (appState.screen !== "playing") return;
+      audio.unlock();
       const pt = getCanvasPoint(event);
       let hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
       if (hitIndex === -1) {
@@ -688,6 +752,7 @@
       const rotor = appState.rotors[hitIndex];
       if (!waterApi.canUseRotor(rotor)) {
         rotor.lockedFlash = 1;
+        audio.playLimitThud(true);
         showWaterAlert(`${rotor.label} lower control lever is submerged — locked!`, 2.0);
         syncHeaderAndHud();
         renderer.render(ctx, appState);
@@ -718,8 +783,14 @@
             rotor,
             dragState.startAngle + (pt.x - dragState.startX) * sens
           );
+          if (result.clamped) {
+            audio.playLimitThud(false);
+          } else if (Math.abs(result.delta) >= 0.4) {
+            audio.playRotorTick(result.angle);
+          }
           appState.anemometer.tiltAngle = result.angle;
           windApi.recalculateReadings(appState);
+          checkEqualizationTransition();
           syncHeaderAndHud();
           renderer.render(ctx, appState);
         }
@@ -789,6 +860,7 @@
       }
     });
 
+    if (soundBtn) soundBtn.addEventListener("click", toggleSound);
     guideBtn.addEventListener("click", () => openInstructions("playing"));
     menuBtn.addEventListener("click", () => setScreen("menu"));
     togglePauseBtn.addEventListener("click", togglePause);
@@ -821,10 +893,18 @@
       shiftHeld = false;
     });
 
+    global.addEventListener("pointerdown", () => audio.unlock(), { once: true });
+
     global.addEventListener("keydown", (event) => {
       if (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA") return;
 
+      audio.unlock();
       shiftHeld = event.shiftKey;
+
+      if (event.code === "KeyM") {
+        toggleSound();
+        return;
+      }
 
       if (event.code === "Escape") {
         if (appState.screen === "instructions") {
@@ -888,6 +968,7 @@
     });
 
     menu.buildLevelCards(appState.selectedLevelId, appState.progress);
+    syncSoundBtn();
     handleResize();
     setScreen("menu");
 

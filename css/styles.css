@@ -123,6 +123,20 @@ body {
   border-color: transparent;
 }
 
+.btn-sound.is-muted {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+@keyframes eqBannerPulse {
+  0%, 100% {
+    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.36), 0 0 14px rgba(52, 211, 153, 0.25);
+  }
+  50% {
+    box-shadow: 0 8px 28px rgba(2, 6, 23, 0.42), 0 0 26px rgba(52, 211, 153, 0.58);
+  }
+}
+
 .btn-lg {
   padding: 11px 24px;
   font-size: 0.95rem;
@@ -435,6 +449,7 @@ body {
   background: rgba(6, 78, 59, 0.9);
   border: 1px solid rgba(52, 211, 153, 0.75);
   box-shadow: 0 8px 24px rgba(2, 6, 23, 0.36), 0 0 18px rgba(52, 211, 153, 0.25);
+  animation: eqBannerPulse 1.6s ease-in-out infinite;
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.06em;

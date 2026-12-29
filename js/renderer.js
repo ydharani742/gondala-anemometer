@@ -522,8 +522,9 @@
       }
     }
 
-    // Crisp inner emerald highlight on equalized tower spans
+    // Crisp inner emerald highlight & traveling shimmer beads on equalized tower spans
     if (isEqualized && env.spans.length >= 3) {
+      const t = state.elapsedTime || 0;
       ctx.save();
       ctx.strokeStyle = "#34d399";
       ctx.lineWidth = 1.6;
@@ -535,6 +536,21 @@
         ctx.quadraticCurveTo(ctrl.x, ctrl.y, span.end.x, span.end.y);
       }
       ctx.stroke();
+
+      // Traveling luminous telemetry pulses sweeping across balanced spans
+      for (let i = 1; i <= env.spans.length - 2; i += 1) {
+        const span = env.spans[i];
+        const u = (t * 0.72 + i * 0.31) % 1;
+        const p = envApi.sampleSpanPoint(span, u, 0, cableSway);
+        ctx.fillStyle = "rgba(167, 243, 208, 0.92)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(52, 211, 153, 0.35)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -625,8 +641,21 @@
    * Draw a 3-cup anemometer assembly in 3D perspective around the local origin.
    * Assumes the caller has already translated to the rotor hub and rotated by tilt.
    */
-  function drawCupRotorHead(ctx, phase, armRadius, cupRadius) {
+  function drawCupRotorHead(ctx, phase, armRadius, cupRadius, spinSpeed) {
     const { COLORS } = CONFIG;
+    const speed = Math.max(0, spinSpeed || 0);
+
+    // Subtle motion-blur spin ellipse ring when cups rotate briskly
+    if (speed > 3.5) {
+      const blurAlpha = Math.min(0.45, (speed - 3.5) / 28);
+      ctx.save();
+      ctx.strokeStyle = `rgba(125, 211, 252, ${blurAlpha.toFixed(2)})`;
+      ctx.lineWidth = Math.max(1.4, cupRadius * 0.65);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, armRadius, armRadius * 0.22, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Build 3 cups spaced 120° apart and sort back-to-front by depth.
     const cups = [];
@@ -810,6 +839,19 @@
       ctx.lineTo(collarX + 3, collarY);
       ctx.stroke();
 
+      // Equalization lock-in celebration shockwave rings radiating from every rotor
+      const eqFlash = inPlaying ? (state.eqFlash || 0) : 0;
+      if (eqFlash > 0.02) {
+        const ringR = ROTORS.armRadius + 8 + (1 - eqFlash) * 34;
+        ctx.save();
+        ctx.strokeStyle = `rgba(52, 211, 153, ${(eqFlash * 0.85).toFixed(2)})`;
+        ctx.lineWidth = 2.6 * eqFlash + 0.8;
+        ctx.beginPath();
+        ctx.arc(pivot.x, pivot.y, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Expanding ripple ring radiating from pivot when angle changes
       if (inPlaying && flash > 0.02) {
         const rippleR = ROTORS.armRadius + 6 + (1 - flash) * 26;
@@ -874,7 +916,7 @@
       ctx.lineTo(0, 0);
       ctx.stroke();
 
-      drawCupRotorHead(ctx, rotor.phase, ROTORS.armRadius, ROTORS.cupRadius);
+      drawCupRotorHead(ctx, rotor.phase, ROTORS.armRadius, ROTORS.cupRadius, rotor.spinSpeed);
       ctx.restore();
 
       // Pivot gimbal pin
@@ -1054,7 +1096,7 @@
     ctx.stroke();
 
     ctx.translate(0, -16);
-    drawCupRotorHead(ctx, state.anemometer.rotorAngle, 9, 2.7);
+    drawCupRotorHead(ctx, state.anemometer.rotorAngle, 9, 2.7, state.wind.speed * 0.35);
     ctx.restore();
 
     ctx.restore();
@@ -1188,17 +1230,33 @@
       ctx.restore();
     }
 
-    // Translucent rising floodwater body with gentle animated crest waves
+    // Translucent rising floodwater body with dual-depth animated waves
     const waveAmp = 3.5 + surgeFlash * 5;
-    const grad = ctx.createLinearGradient(0, surfaceY, 0, height);
-    grad.addColorStop(0, surgeFlash > 0.1 ? "rgba(56, 189, 248, 0.68)" : "rgba(14, 165, 233, 0.56)");
-    grad.addColorStop(0.28, "rgba(2, 132, 199, 0.68)");
-    grad.addColorStop(1, "rgba(7, 89, 133, 0.84)");
+    const step = 18;
 
+    // Secondary background swell layer for realistic parallax water motion
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(0, height);
-    const step = 18;
+    for (let x = 0; x <= width + step; x += step) {
+      const backWave =
+        Math.sin(x * 0.017 - t * 1.45 + 1.2) * (waveAmp * 0.85) +
+        Math.cos(x * 0.036 + t * 1.1) * (waveAmp * 0.35);
+      ctx.lineTo(x, surfaceY - 4 + backWave);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
+    ctx.fill();
+
+    // Primary foreground water body
+    const grad = ctx.createLinearGradient(0, surfaceY, 0, height);
+    grad.addColorStop(0, surgeFlash > 0.1 ? "rgba(56, 189, 248, 0.7)" : "rgba(14, 165, 233, 0.56)");
+    grad.addColorStop(0.28, "rgba(2, 132, 199, 0.68)");
+    grad.addColorStop(1, "rgba(7, 89, 133, 0.86)");
+
+    ctx.beginPath();
+    ctx.moveTo(0, height);
     for (let x = 0; x <= width + step; x += step) {
       const wave =
         Math.sin(x * 0.022 + t * 2.2) * waveAmp +
@@ -1223,9 +1281,22 @@
     ctx.lineWidth = 2.6;
     ctx.stroke();
 
+    // Underwater drifting caustic shimmer streaks
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.16)";
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 9; i += 1) {
+      const depthRatio = 0.2 + (i % 4) * 0.18;
+      const sy = surfaceY + Math.max(12, height - surfaceY) * depthRatio;
+      const sx = ((i * 151 + t * (16 + (i % 3) * 8)) % (width + 90)) - 45;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 34 + (i % 3) * 14, sy);
+      ctx.stroke();
+    }
+
     // Subtle rising bubbles under the waterline
     ctx.fillStyle = "rgba(224, 242, 254, 0.34)";
-    for (let i = 0; i < 14; i += 1) {
+    for (let i = 0; i < 16; i += 1) {
       const bx = ((i * 97 + t * 10 * (i % 2 === 0 ? 1 : -1)) % width + width) % width;
       const depthSpan = Math.max(12, height - surfaceY - 10);
       const by = height - ((i * 43 + t * (18 + (i % 4) * 6)) % depthSpan);
@@ -1233,6 +1304,19 @@
       ctx.beginPath();
       ctx.arc(bx, by, br, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Splash spray droplets leaping from the surface during each 10s surge
+    if (surgeFlash > 0.05) {
+      ctx.fillStyle = `rgba(224, 242, 254, ${(surgeFlash * 0.85).toFixed(2)})`;
+      for (let i = 0; i < 14; i += 1) {
+        const sx = (width * (i + 0.5)) / 14 + Math.sin(i * 4.3 + t * 8) * 14;
+        const arc = Math.sin(surgeFlash * Math.PI);
+        const sy = surfaceY - arc * (12 + (i % 4) * 7);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.2 + (i % 2), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
