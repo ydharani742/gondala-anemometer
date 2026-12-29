@@ -484,8 +484,8 @@ body {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 10px;
+  gap: 6px;
+  padding: 5px 9px;
   border-radius: 10px;
   background: rgba(15, 23, 42, 0.84);
   border: 1px solid rgba(148, 163, 184, 0.3);
@@ -519,17 +519,17 @@ body {
 }
 
 .tower-gauge-svg {
-  width: 52px;
-  height: 32px;
+  width: 46px;
+  height: 29px;
   display: block;
-  flex: 0 0 52px;
+  flex: 0 0 46px;
 }
 
 .tower-gauge-meta {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  min-width: 62px;
+  min-width: 56px;
 }
 
 .tower-gauge-head {
@@ -891,8 +891,8 @@ body {
 
 .menu-card {
   width: 100%;
-  max-width: 640px;
-  padding: 28px 30px;
+  max-width: 720px;
+  padding: 26px 28px;
   border-radius: var(--radius-lg);
   background: rgba(15, 23, 42, 0.84);
   border: 1px solid rgba(226, 232, 240, 0.2);
@@ -1087,7 +1087,7 @@ body {
 
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
   gap: 10px;
 }
 

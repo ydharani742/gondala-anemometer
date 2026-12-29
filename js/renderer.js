@@ -5,9 +5,13 @@
 
   const { CONFIG, environment: envApi, rotors: rotorsApi } = global.GondolaApp;
 
-  function getActiveTowerDefs(state) {
+  function getActiveLevel(state) {
     const levels = CONFIG.LEVELS || [];
-    const level = levels.find((l) => l.id === state.selectedLevelId) || levels[0];
+    return levels.find((l) => l.id === state.selectedLevelId) || levels[0];
+  }
+
+  function getActiveTowerDefs(state) {
+    const level = getActiveLevel(state);
     return level && Array.isArray(level.towers) && level.towers.length
       ? level.towers
       : CONFIG.TRAMWAY.towers;
@@ -31,33 +35,41 @@
     state.environment = envApi.buildEnvironment(width, height, getActiveTowerDefs(state));
   }
 
-  function drawSky(ctx, width, height, env) {
+  function drawSky(ctx, width, height, env, state) {
     const { COLORS } = CONFIG;
+    const activeLevel = state ? getActiveLevel(state) : null;
+    const isStorm = Boolean(activeLevel && activeLevel.stormAtmosphere);
 
     const skyGradient = ctx.createLinearGradient(0, 0, 0, height * 0.85);
-    skyGradient.addColorStop(0, COLORS.skyTop);
-    skyGradient.addColorStop(0.55, COLORS.skyMid);
-    skyGradient.addColorStop(1, COLORS.skyHorizon);
+    if (isStorm) {
+      skyGradient.addColorStop(0, "#1f3a5c");
+      skyGradient.addColorStop(0.55, "#42688c");
+      skyGradient.addColorStop(1, "#9bb8cf");
+    } else {
+      skyGradient.addColorStop(0, COLORS.skyTop);
+      skyGradient.addColorStop(0.55, COLORS.skyMid);
+      skyGradient.addColorStop(1, COLORS.skyHorizon);
+    }
     ctx.fillStyle = skyGradient;
     ctx.fillRect(0, 0, width, height);
 
-    // Soft daylight sun with gentle halo
+    // Soft daylight sun with gentle halo (dimmed behind haze in storm stages)
     const { sun } = env;
     const glow = ctx.createRadialGradient(sun.x, sun.y, sun.radius * 0.3, sun.x, sun.y, sun.radius * 3.2);
-    glow.addColorStop(0, COLORS.sunGlow);
+    glow.addColorStop(0, isStorm ? "rgba(226, 232, 240, 0.22)" : COLORS.sunGlow);
     glow.addColorStop(1, "rgba(255, 248, 214, 0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, sun.radius * 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = COLORS.sunCore;
+    ctx.fillStyle = isStorm ? "rgba(241, 245, 249, 0.72)" : COLORS.sunCore;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, sun.radius, 0, Math.PI * 2);
     ctx.fill();
 
     // Subtle crisp high-altitude clouds
-    ctx.fillStyle = COLORS.cloud;
+    ctx.fillStyle = isStorm ? "rgba(203, 213, 225, 0.62)" : COLORS.cloud;
     for (const cloud of env.clouds) {
       const s = Math.max(0.5, cloud.scale);
       ctx.save();
@@ -1216,7 +1228,7 @@
     const env = state.environment;
 
     ctx.clearRect(0, 0, width, height);
-    drawSky(ctx, width, height, env);
+    drawSky(ctx, width, height, env, state);
     drawWindStreaks(ctx, width, height, state);
     drawFarMountains(ctx, width, height, env);
     drawMidRidge(ctx, width, height, env);

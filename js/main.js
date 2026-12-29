@@ -404,7 +404,7 @@
           !(appState.equalization && appState.equalization.isEqualized)
         ) {
           triggerLevelFailed(
-            "Rising water submerged all four lower control levers before the gauges were equalized."
+            `Rising water submerged all ${appState.rotors.length} lower control levers before the gauges were equalized.`
           );
         }
       }
