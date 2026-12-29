@@ -22,7 +22,16 @@
 
     const effMinTilt = rotorsApi.getRotorEfficiency(minTilt, localDir);
     const effMaxTilt = rotorsApi.getRotorEfficiency(maxTilt, localDir);
-    const minEff = Math.min(effMinTilt, effMaxTilt);
+    let minEff = Math.min(effMinTilt, effMaxTilt);
+
+    // Minimum efficiency (0.08) can also occur strictly inside [minTilt, maxTilt]
+    // whenever the rotor is perpendicular to local wind (localDir ± 90°).
+    if (
+      (localDir - 90 >= minTilt && localDir - 90 <= maxTilt) ||
+      (localDir + 90 >= minTilt && localDir + 90 <= maxTilt)
+    ) {
+      minEff = 0.08;
+    }
 
     // Maximum efficiency (1.0) is reachable whenever head-on wind lies inside tilt limits.
     const maxEff =

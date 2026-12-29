@@ -739,7 +739,8 @@
     }
 
     canvas.addEventListener("pointerdown", (event) => {
-      if (appState.screen !== "playing") return;
+      if (appState.screen !== "playing" || !appState.running) return;
+      if (appState.completion && (appState.completion.completed || appState.completion.failed)) return;
       audio.unlock();
       const pt = getCanvasPoint(event);
       let hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
@@ -811,7 +812,8 @@
     });
 
     canvas.addEventListener("dblclick", (event) => {
-      if (appState.screen !== "playing") return;
+      if (appState.screen !== "playing" || !appState.running) return;
+      if (appState.completion && (appState.completion.completed || appState.completion.failed)) return;
       const pt = getCanvasPoint(event);
       let hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
       if (hitIndex === -1) {
@@ -825,7 +827,8 @@
     canvas.addEventListener(
       "wheel",
       (event) => {
-        if (appState.screen !== "playing") return;
+        if (appState.screen !== "playing" || !appState.running) return;
+        if (appState.completion && (appState.completion.completed || appState.completion.failed)) return;
         event.preventDefault();
         const pt = getCanvasPoint(event);
         let hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);

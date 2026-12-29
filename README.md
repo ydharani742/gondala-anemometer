@@ -7,6 +7,7 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 ```text
 .
 ├── index.html          # App shell, canvas stage, HUD overlay, menu & instructions
+├── tests.html          # Automated in-browser test suite covering all 6 levels
 ├── css/
 │   └── styles.css      # Layout, theme tokens, HUD gauges, equalization banner & slider
 ├── js/
@@ -71,3 +72,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 21 — Pause & Restart**: Interactive frosted Pause overlay (`Resume`, `Restart Level`, `Guide`, `Main Menu`) with live `Score / Time Left / Water` snapshot, `P` and `Space` pause/resume shortcuts, and instant `R` / **Restart** reset that cleanly restores all rotor angles, water levels, unlocked levers, wind conditions, cable sway, timer, and score in one frame.
 - **Phase 22 — Win & Lose Conditions**: Dedicated `js/conditions.js` evaluator detecting **Victory** (all tower gauges held equalized), **Time's Up** (`00:00` remaining), **Flooded** (all lower levers submerged), and **Cannot Equalize** (locked levers make `Δ ≤ tolerance` mathematically impossible for `1.5s`), with distinct emerald/crimson result screens, icons, and actionable retry tips.
 - **Phase 23 — Sound & Animations**: Zero-dependency Web Audio synthesizer (`js/audio.js`) generating dynamic alpine wind & gust whistles, rotor ticks, limit/locked thuds, water surge whooshes, equalization chimes, and win/loss cues (with `M` / header mute toggle); plus motion-blur rotor spin ellipses, dual-layer parallax water waves with caustic shimmer & surge splash droplets, traveling emerald cable shimmer beads, and expanding equalization celebration shockwaves.
+- **Phase 24 — Test All Six Levels**: Added `tests.html` automated browser test suite (40+ assertions covering rotor limits, calculations, equalization, full wind-envelope solvability across Levels 1–6, crosswind scaling, 10s water surges & lever locks, progression persistence, and instant restart), plus fixed exact interior-min math in `js/conditions.js` and canvas pause/end guards on `pointerdown`, `dblclick`, and `wheel` in `js/main.js`.
