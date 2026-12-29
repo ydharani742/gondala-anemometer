@@ -5,13 +5,14 @@
 
   const { CONFIG } = global.GondolaApp;
 
-  function createMenuController({ onPlay, onSelectLevel, onOpenInstructions, onBackToMenu }) {
+  function createMenuController({ onPlay, onSelectLevel, onOpenInstructions, onBackFromInstructions }) {
     const overlay = document.getElementById("menu-overlay");
     const menuPanel = document.getElementById("main-menu-panel");
     const instructionsPanel = document.getElementById("instructions-panel");
     const levelGrid = document.getElementById("level-grid");
     const playBtn = document.getElementById("play-btn");
     const instructionsBtn = document.getElementById("instructions-btn");
+    const instructionsPlayBtn = document.getElementById("instructions-play-btn");
     const backBtn = document.getElementById("back-to-menu-btn");
     const selectedLevelSummary = document.getElementById("selected-level-summary");
 
@@ -58,29 +59,38 @@
       if (selectedLevelSummary) {
         selectedLevelSummary.textContent = `Selected: Level ${activeLevel.number} — ${activeLevel.name} (${activeLevel.windRange})`;
       }
+
+      if (instructionsPlayBtn) {
+        instructionsPlayBtn.textContent = `Play Level ${activeLevel.number}`;
+      }
     }
 
-    function setScreen(screen) {
+    function setScreen(screen, returnTarget) {
       const inPlaying = screen === "playing";
       const inMenu = screen === "menu";
       const inInstructions = screen === "instructions";
 
       overlay.classList.toggle("is-hidden", inPlaying);
       overlay.setAttribute("aria-hidden", String(inPlaying));
+      overlay.setAttribute("aria-labelledby", inInstructions ? "instructions-title" : "menu-title");
 
       menuPanel.classList.toggle("is-hidden", !inMenu);
       instructionsPanel.classList.toggle("is-hidden", !inInstructions);
 
-      if (inMenu) {
-        playBtn.focus({ preventScroll: true });
-      } else if (inInstructions) {
+      if (inInstructions) {
+        const resumingGame = returnTarget === "playing";
+        backBtn.textContent = resumingGame ? "Back to Run" : "Back to Menu";
+        instructionsPlayBtn.classList.toggle("is-hidden", resumingGame);
         backBtn.focus({ preventScroll: true });
+      } else if (inMenu) {
+        playBtn.focus({ preventScroll: true });
       }
     }
 
     playBtn.addEventListener("click", onPlay);
+    instructionsPlayBtn.addEventListener("click", onPlay);
     instructionsBtn.addEventListener("click", onOpenInstructions);
-    backBtn.addEventListener("click", onBackToMenu);
+    backBtn.addEventListener("click", onBackFromInstructions);
 
     return {
       buildLevelCards,

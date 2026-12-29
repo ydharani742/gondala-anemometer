@@ -11,9 +11,12 @@
     <header class="app-header">
       <div class="title-group">
         <h1>Gondola Anemometer</h1>
-        <span class="badge">Phase 3 &middot; Main Menu</span>
+        <span class="badge">Phase 4 &middot; Instructions</span>
       </div>
       <div class="controls" id="game-controls">
+        <button id="guide-btn" type="button" class="btn is-hidden">
+          Guide
+        </button>
         <button id="menu-btn" type="button" class="btn is-hidden">
           Menu
         </button>
@@ -59,21 +62,150 @@
         </section>
 
         <!-- Instructions Panel -->
-        <section id="instructions-panel" class="menu-card menu-card--compact is-hidden" aria-labelledby="instructions-title">
-          <div class="menu-eyebrow">How to Play</div>
-          <h2 id="instructions-title" class="menu-title menu-title--sm">Instructions</h2>
+        <section id="instructions-panel" class="menu-card menu-card--wide is-hidden" aria-labelledby="instructions-title">
+          <div class="instructions-header">
+            <div>
+              <div class="menu-eyebrow">Field Manual &middot; How to Play</div>
+              <h2 id="instructions-title" class="menu-title menu-title--sm">Instructions</h2>
+            </div>
+            <p class="instructions-intro">
+              Keep the gondola steady across towers <code>T1</code>, <code>T2</code>, and <code>T3</code> by tuning rotor angle, watching wind gauges, balancing water ballast, and limiting cable sway.
+            </p>
+          </div>
 
-          <ul class="instructions-list">
-            <li>
-              <strong>Choose a Route:</strong> Pick one of three wind levels—<em>Calm Valley</em>, <em>Ridge Crosswind</em>, or <em>Summit Gale</em>—to set expected wind speeds and sway conditions.
-            </li>
-            <li>
-              <strong>Watch the Anemometer:</strong> The roof-mounted cup rotor spins faster as gusts increase across the spans between towers <code>T1</code>, <code>T2</code>, and <code>T3</code>.
-            </li>
-            <li>
-              <strong>Stay in Control:</strong> Use the toolbar or keyboard shortcuts during a run to pause, inspect conditions, reset, or return to the menu.
-            </li>
-          </ul>
+          <div class="guide-grid">
+            <!-- 1. Rotor Angles -->
+            <article class="guide-card">
+              <div class="guide-diagram" aria-hidden="true">
+                <svg viewBox="0 0 120 68" class="guide-svg">
+                  <!-- Wind arrows -->
+                  <g stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" fill="none">
+                    <line x1="8" y1="22" x2="34" y2="22" />
+                    <polyline points="29,18 34,22 29,26" />
+                    <line x1="8" y1="36" x2="38" y2="36" />
+                    <polyline points="33,32 38,36 33,40" />
+                    <line x1="8" y1="50" x2="34" y2="50" />
+                    <polyline points="29,46 34,50 29,54" />
+                  </g>
+                  <!-- Optimal angle arc -->
+                  <path d="M74 36 L98 20 A28 28 0 0 1 98 52 Z" fill="rgba(56, 189, 248, 0.16)" />
+                  <path d="M98 20 A28 28 0 0 1 98 52" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2" />
+                  <!-- Mast & angled rotor -->
+                  <line x1="74" y1="62" x2="74" y2="36" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+                  <g transform="translate(74, 36) rotate(-18)">
+                    <line x1="0" y1="-22" x2="0" y2="22" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="0" cy="-22" r="4.5" fill="#38bdf8" />
+                    <circle cx="0" cy="22" r="4.5" fill="#38bdf8" />
+                    <circle cx="0" cy="0" r="3.5" fill="#f8fafc" />
+                  </g>
+                  <text x="103" y="39" fill="#7dd3fc" font-size="9" font-weight="700" font-family="ui-monospace, monospace">θ</text>
+                </svg>
+              </div>
+              <div class="guide-body">
+                <h3>1. Adjust Rotor Angles</h3>
+                <p>
+                  Angle the anemometer rotor into the incoming airflow for accurate readings, and tilt it slightly back during violent gusts to shed excess drag.
+                </p>
+                <div class="guide-meta">
+                  <span class="pill pill--accent">Head-on = Max Reading</span>
+                  <span class="pill">Tilted = Lower Load</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 2. Wind Gauges -->
+            <article class="guide-card">
+              <div class="guide-diagram" aria-hidden="true">
+                <svg viewBox="0 0 120 68" class="guide-svg">
+                  <!-- Gauge arcs: green / amber / red -->
+                  <path d="M22 52 A38 38 0 0 1 48 16" fill="none" stroke="#34d399" stroke-width="7" stroke-linecap="round" />
+                  <path d="M51 15 A38 38 0 0 1 73 16" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round" />
+                  <path d="M76 17 A38 38 0 0 1 98 52" fill="none" stroke="#f87171" stroke-width="7" stroke-linecap="round" />
+                  <!-- Needle -->
+                  <line x1="60" y1="52" x2="77" y2="25" stroke="#f8fafc" stroke-width="2.6" stroke-linecap="round" />
+                  <circle cx="60" cy="52" r="4.5" fill="#f8fafc" />
+                  <circle cx="60" cy="52" r="2" fill="#0f172a" />
+                  <text x="60" y="64" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="700" font-family="ui-monospace, monospace">km/h &middot; GUST</text>
+                </svg>
+              </div>
+              <div class="guide-body">
+                <h3>2. Read Wind Gauges</h3>
+                <p>
+                  Track the needle, direction arrow, and gust peaks across the three color bands before committing the gondola to exposed mid-spans.
+                </p>
+                <div class="guide-meta">
+                  <span class="pill pill--easy">&lt; 20 Safe</span>
+                  <span class="pill pill--medium">20–38 Caution</span>
+                  <span class="pill pill--hard">&gt; 38 Gale</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 3. Manage Water -->
+            <article class="guide-card">
+              <div class="guide-diagram" aria-hidden="true">
+                <svg viewBox="0 0 120 68" class="guide-svg">
+                  <!-- Ballast tank outline -->
+                  <rect x="34" y="8" width="52" height="50" rx="6" fill="rgba(15, 23, 42, 0.7)" stroke="#94a3b8" stroke-width="2" />
+                  <!-- Optimal zone bracket -->
+                  <rect x="36" y="23" width="48" height="19" fill="rgba(52, 211, 153, 0.16)" />
+                  <line x1="30" y1="23" x2="90" y2="23" stroke="#34d399" stroke-width="1" stroke-dasharray="3 2" />
+                  <line x1="30" y1="42" x2="90" y2="42" stroke="#34d399" stroke-width="1" stroke-dasharray="3 2" />
+                  <!-- Water fill -->
+                  <path d="M36 33 Q48 29 60 33 T84 33 L84 55 Q84 56 82 56 L38 56 Q36 56 36 55 Z" fill="#38bdf8" opacity="0.88" />
+                  <!-- Flow indicators -->
+                  <text x="19" y="36" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700" font-family="ui-monospace, monospace">OPT</text>
+                  <text x="102" y="25" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">+</text>
+                  <text x="102" y="47" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">&minus;</text>
+                </svg>
+              </div>
+              <div class="guide-body">
+                <h3>3. Manage Water Ballast</h3>
+                <p>
+                  Balance the cabin water tank to damp crosswind push. Add water before strong gusts to steady the ride; drain excess to avoid heavy cable load and slosh.
+                </p>
+                <div class="guide-meta">
+                  <span class="pill pill--medium">Low = Light &amp; Gusty</span>
+                  <span class="pill pill--easy">Mid = Balanced</span>
+                  <span class="pill pill--hard">Full = Heavy</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 4. Manage Cable Sway -->
+            <article class="guide-card">
+              <div class="guide-diagram" aria-hidden="true">
+                <svg viewBox="0 0 120 68" class="guide-svg">
+                  <!-- Overhead cable -->
+                  <path d="M8 14 Q60 22 112 11" fill="none" stroke="#cbd5e1" stroke-width="2.5" />
+                  <!-- Safe sway arc -->
+                  <path d="M38 52 A38 38 0 0 0 82 52" fill="none" stroke="#f87171" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+                  <path d="M48 56 A38 38 0 0 0 72 56" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" />
+                  <!-- Vertical center reference -->
+                  <line x1="60" y1="18" x2="60" y2="57" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2" />
+                  <!-- Swinging gondola -->
+                  <g transform="translate(60, 18) rotate(-14)">
+                    <line x1="0" y1="0" x2="0" y2="20" stroke="#e2e8f0" stroke-width="2" />
+                    <rect x="-12" y="20" width="24" height="15" rx="4" fill="#f8fafc" stroke="#1e293b" stroke-width="1.5" />
+                    <rect x="-11" y="28" width="22" height="4" fill="#ef4444" />
+                  </g>
+                  <!-- Sway direction arrows -->
+                  <path d="M36 42 L31 40 L34 36" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M84 42 L89 40 L86 36" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div class="guide-body">
+                <h3>4. Manage Cable Sway</h3>
+                <p>
+                  Monitor the pendulum tilt between towers. Counter heavy swing by feathering the rotor angle, keeping ballast centered, and pausing before peak gusts hit.
+                </p>
+                <div class="guide-meta">
+                  <span class="pill pill--easy">Center Arc = Steady</span>
+                  <span class="pill pill--hard">Outer Arc = High Risk</span>
+                </div>
+              </div>
+            </article>
+          </div>
 
           <div class="shortcuts-box">
             <div><kbd>Space</kbd> Pause / Resume</div>
@@ -81,9 +213,12 @@
             <div><kbd>Esc</kbd> Back / Main Menu</div>
           </div>
 
-          <div class="menu-actions">
-            <button id="back-to-menu-btn" type="button" class="btn btn-primary btn-lg">
-              Back to Menu
+          <div class="menu-actions menu-actions--split">
+            <button id="back-to-menu-btn" type="button" class="btn btn-lg">
+              Back
+            </button>
+            <button id="instructions-play-btn" type="button" class="btn btn-primary btn-lg">
+              Play Selected Level
             </button>
           </div>
         </section>

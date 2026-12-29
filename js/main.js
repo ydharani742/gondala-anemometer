@@ -12,6 +12,7 @@
   function init() {
     const canvas = document.getElementById("game-canvas");
     const ctx = canvas.getContext("2d");
+    const guideBtn = document.getElementById("guide-btn");
     const menuBtn = document.getElementById("menu-btn");
     const togglePauseBtn = document.getElementById("toggle-pause-btn");
     const resetBtn = document.getElementById("reset-btn");
@@ -23,11 +24,13 @@
 
     const appState = stateApi.createInitialState();
     let previewTime = 0;
+    let instructionsReturnScreen = "menu";
 
     function syncHeaderAndHud() {
       const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
       const inPlaying = appState.screen === "playing";
 
+      guideBtn.classList.toggle("is-hidden", !inPlaying);
       menuBtn.classList.toggle("is-hidden", !inPlaying);
       togglePauseBtn.classList.toggle("is-hidden", !inPlaying);
       resetBtn.classList.toggle("is-hidden", !inPlaying);
@@ -51,12 +54,22 @@
 
     function setScreen(nextScreen) {
       appState.screen = nextScreen;
-      menu.setScreen(nextScreen);
+      menu.setScreen(nextScreen, instructionsReturnScreen);
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
 
+    function openInstructions(fromScreen) {
+      instructionsReturnScreen = fromScreen;
+      setScreen("instructions");
+    }
+
+    function backFromInstructions() {
+      setScreen(instructionsReturnScreen);
+    }
+
     function startLevel() {
+      instructionsReturnScreen = "menu";
       stateApi.resetRunState(appState);
       appState.running = true;
       setScreen("playing");
@@ -71,8 +84,8 @@
     const menu = createMenuController({
       onPlay: startLevel,
       onSelectLevel: selectLevel,
-      onOpenInstructions: () => setScreen("instructions"),
-      onBackToMenu: () => setScreen("menu"),
+      onOpenInstructions: () => openInstructions("menu"),
+      onBackFromInstructions: backFromInstructions,
     });
 
     function handleResize() {
@@ -133,6 +146,7 @@
       renderer.render(ctx, appState);
     }
 
+    guideBtn.addEventListener("click", () => openInstructions("playing"));
     menuBtn.addEventListener("click", () => setScreen("menu"));
     togglePauseBtn.addEventListener("click", togglePause);
     resetBtn.addEventListener("click", resetSimulation);
@@ -142,7 +156,10 @@
       if (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA") return;
 
       if (event.code === "Escape") {
-        if (appState.screen === "instructions" || appState.screen === "playing") {
+        if (appState.screen === "instructions") {
+          event.preventDefault();
+          backFromInstructions();
+        } else if (appState.screen === "playing") {
           event.preventDefault();
           setScreen("menu");
         }
