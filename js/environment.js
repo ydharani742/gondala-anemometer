@@ -188,14 +188,29 @@
   }
 
   /**
+   * Return a cable span's live control point including optional crosswind sway.
+   */
+  function getSpanControl(span, cableSway) {
+    if (!cableSway || (!cableSway.ampX && !cableSway.ampY)) {
+      return span.control;
+    }
+    const phase = (cableSway.phase || 0) + span.index * 0.9;
+    return {
+      x: span.control.x + Math.sin(phase) * (cableSway.ampX || 0),
+      y: span.control.y + Math.sin(phase * 0.7 + 0.6) * (cableSway.ampY || 0),
+    };
+  }
+
+  /**
    * Evaluate a quadratic Bezier point on a given cable span (u in [0..1]).
    */
-  function sampleSpanPoint(span, u, yOffset) {
+  function sampleSpanPoint(span, u, yOffset, cableSway) {
+    const ctrl = getSpanControl(span, cableSway);
     const inv = 1 - u;
-    const x = inv * inv * span.start.x + 2 * inv * u * span.control.x + u * u * span.end.x;
+    const x = inv * inv * span.start.x + 2 * inv * u * ctrl.x + u * u * span.end.x;
     const y =
       inv * inv * span.start.y +
-      2 * inv * u * span.control.y +
+      2 * inv * u * ctrl.y +
       u * u * span.end.y +
       (yOffset || 0);
     return { x, y };
@@ -204,7 +219,7 @@
   /**
    * Evaluate the cable position along the full line using normalized t in [0..1].
    */
-  function getCablePoint(env, t, yOffset) {
+  function getCablePoint(env, t, yOffset, cableSway) {
     if (!env || !env.spans.length) {
       return { x: 0, y: 0, spanIndex: 0 };
     }
@@ -213,7 +228,7 @@
     const scaled = clamped * totalSpans;
     const spanIndex = Math.min(Math.floor(scaled), totalSpans - 1);
     const localU = clamped === 1 ? 1 : scaled - spanIndex;
-    const point = sampleSpanPoint(env.spans[spanIndex], localU, yOffset);
+    const point = sampleSpanPoint(env.spans[spanIndex], localU, yOffset, cableSway);
     return {
       x: point.x,
       y: point.y,
@@ -225,7 +240,7 @@
   /**
    * Evaluate the tangent angle of the cable at normalized position t in [0..1].
    */
-  function getCableAngle(env, t) {
+  function getCableAngle(env, t, cableSway) {
     if (!env || !env.spans.length) return 0;
     const clamped = clamp(t, 0, 1);
     const totalSpans = env.spans.length;
@@ -233,14 +248,16 @@
     const spanIndex = Math.min(Math.floor(scaled), totalSpans - 1);
     const u = clamped === 1 ? 1 : scaled - spanIndex;
     const span = env.spans[spanIndex];
+    const ctrl = getSpanControl(span, cableSway);
 
-    const dx = 2 * (1 - u) * (span.control.x - span.start.x) + 2 * u * (span.end.x - span.control.x);
-    const dy = 2 * (1 - u) * (span.control.y - span.start.y) + 2 * u * (span.end.y - span.control.y);
+    const dx = 2 * (1 - u) * (ctrl.x - span.start.x) + 2 * u * (span.end.x - ctrl.x);
+    const dy = 2 * (1 - u) * (ctrl.y - span.start.y) + 2 * u * (span.end.y - ctrl.y);
     return Math.atan2(dy, dx);
   }
 
   global.GondolaApp.environment = {
     buildEnvironment,
+    getSpanControl,
     sampleSpanPoint,
     getCablePoint,
     getCableAngle,

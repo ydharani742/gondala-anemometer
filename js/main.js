@@ -299,14 +299,32 @@
           (appState.anemometer.rotorAngle + selectedRotor.spinSpeed * dt) % (Math.PI * 2);
       }
 
-      // Cabin ballast slosh and cable sway respond to ambient wind speed.
+      // Cabin ballast slosh and gradual crosswind cable sway respond to ambient wind speed.
       const ambientWind = appState.wind.ambientSpeed;
       const gustFactor =
         (ambientWind - level.windBase) / Math.max(1, level.windAmp + level.windGustAmp);
-      appState.water.slosh =
-        Math.sin(t * level.previewSwayFreq) * Math.min(1, 0.25 + ambientWind / 60);
+      const eqDamp = appState.equalization && appState.equalization.isEqualized ? 0.65 : 1.0;
 
-      const swayAmp = level.previewSwayAmp * (0.75 + 0.35 * Math.max(0, gustFactor));
+      appState.water.slosh =
+        Math.sin(t * level.previewSwayFreq) * Math.min(1, 0.25 + ambientWind / 60) * eqDamp;
+
+      // Dynamic cable sway (active on mild/strong crosswind levels like Level 3+)
+      const baseAmpX = level.cableSwayAmpX || 0;
+      const baseAmpY = level.cableSwayAmpY || 0;
+      const swayFreq = level.cableSwayFreq || 1.0;
+      const swayScale = (0.8 + 0.35 * Math.max(0, gustFactor)) * eqDamp;
+
+      appState.cableSway.phase = t * swayFreq;
+      appState.cableSway.ampX += (baseAmpX * swayScale - appState.cableSway.ampX) * Math.min(1, dt * 3);
+      appState.cableSway.ampY += (baseAmpY * swayScale - appState.cableSway.ampY) * Math.min(1, dt * 3);
+      appState.cableSway.level =
+        appState.cableSway.ampY >= 20
+          ? "high"
+          : appState.cableSway.ampY >= 6
+            ? "mild"
+            : "low";
+
+      const swayAmp = level.previewSwayAmp * (0.75 + 0.35 * Math.max(0, gustFactor)) * eqDamp;
       appState.gondola.swayAngle = Math.sin(t * level.previewSwayFreq) * swayAmp;
     }
 
@@ -326,6 +344,9 @@
         previewTime += dt;
         const previewWind = { speed: activeLevel.windBase, direction: 0 };
         rotorsApi.updateRotors(appState.rotors, previewWind, dt);
+        appState.cableSway.phase = previewTime * (activeLevel.cableSwayFreq || 1.0);
+        appState.cableSway.ampX = (activeLevel.cableSwayAmpX || 0) * 0.7;
+        appState.cableSway.ampY = (activeLevel.cableSwayAmpY || 0) * 0.7;
         appState.anemometer.tiltAngle = 0;
         appState.gondola.swayAngle =
           Math.sin(previewTime * activeLevel.previewSwayFreq) * activeLevel.previewSwayAmp;

@@ -70,6 +70,7 @@
     const levelDiffEl = document.getElementById("hud-level-difficulty");
     const statusDotEl = document.getElementById("hud-status-dot");
     const statusTextEl = document.getElementById("hud-status-text");
+    const swayPillEl = document.getElementById("hud-sway-pill");
     const timerEl = document.getElementById("hud-timer");
 
     function rebuildDynamicTowerControls(rotors) {
@@ -343,6 +344,14 @@
 
       statusDotEl.className = `hud-status-dot hud-status-dot--${statusKey}`;
       statusTextEl.textContent = statusLabel;
+      if (swayPillEl) {
+        const swayLvl = (appState.cableSway && appState.cableSway.level) || "low";
+        swayPillEl.textContent =
+          swayLvl === "high" ? "Sway High" : swayLvl === "mild" ? "Sway Mild" : "Sway Low";
+        swayPillEl.className = `hud-pill hud-pill--${
+          swayLvl === "high" ? "gale" : swayLvl === "mild" ? "caution" : "safe"
+        }`;
+      }
       timerEl.textContent = formatClock(appState.elapsedTime);
     }
 

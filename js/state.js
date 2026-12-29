@@ -92,6 +92,12 @@
         progress: 0.375,
         swayAngle: 0,
       },
+      cableSway: {
+        phase: 0,
+        ampX: 0,
+        ampY: 0,
+        level: "low", // "low" | "mild" | "high"
+      },
       anemometer: {
         rotorAngle: 0, // spinning cup phase (radians)
         tiltAngle: 0, // active selected rotor tilt angle (degrees)
@@ -143,6 +149,12 @@
     state.water.slosh = 0;
     state.gondola.progress = level.gondolaProgress !== undefined ? level.gondolaProgress : 0.375;
     state.gondola.swayAngle = 0;
+    state.cableSway = {
+      phase: 0,
+      ampX: 0,
+      ampY: 0,
+      level: level.crosswindSway ? "mild" : "low",
+    };
     state.anemometer.rotorAngle = 0;
     state.anemometer.tiltAngle = state.rotors[0] ? state.rotors[0].tiltAngle : 0;
   }

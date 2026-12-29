@@ -312,7 +312,7 @@ body {
 }
 
 .hud-card--status {
-  flex: 0 1 190px;
+  flex: 0 1 224px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -813,7 +813,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
   font-size: 0.74rem;
   color: #cbd5e1;
 }

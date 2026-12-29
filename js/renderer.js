@@ -383,16 +383,19 @@
     const haulOffset = TRAMWAY.haulCableOffset;
     const isEqualized =
       state && state.screen === "playing" && state.equalization && state.equalization.isEqualized;
+    const cableSway = state ? state.cableSway : null;
+    const getCtrl = (span) => envApi.getSpanControl(span, cableSway);
 
     // Lower parallel haul cable
     ctx.strokeStyle = COLORS.haulCable;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     for (const span of env.spans) {
+      const ctrl = getCtrl(span);
       ctx.moveTo(span.start.x, span.start.y + haulOffset);
       ctx.quadraticCurveTo(
-        span.control.x,
-        span.control.y + haulOffset,
+        ctrl.x,
+        ctrl.y + haulOffset,
         span.end.x,
         span.end.y + haulOffset
       );
@@ -408,8 +411,9 @@
       ctx.beginPath();
       for (let i = 1; i <= env.spans.length - 2; i += 1) {
         const span = env.spans[i];
+        const ctrl = getCtrl(span);
         ctx.moveTo(span.start.x, span.start.y);
-        ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
+        ctx.quadraticCurveTo(ctrl.x, ctrl.y, span.end.x, span.end.y);
       }
       ctx.stroke();
       ctx.restore();
@@ -420,8 +424,9 @@
     ctx.lineWidth = 2.6;
     ctx.beginPath();
     for (const span of env.spans) {
+      const ctrl = getCtrl(span);
       ctx.moveTo(span.start.x, span.start.y);
-      ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
+      ctx.quadraticCurveTo(ctrl.x, ctrl.y, span.end.x, span.end.y);
     }
     ctx.stroke();
 
@@ -445,8 +450,9 @@
         for (const spanIndex of [i, i + 1]) {
           const span = env.spans[spanIndex];
           if (!span) continue;
+          const ctrl = getCtrl(span);
           ctx.moveTo(span.start.x, span.start.y);
-          ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
+          ctx.quadraticCurveTo(ctrl.x, ctrl.y, span.end.x, span.end.y);
         }
         ctx.stroke();
 
@@ -457,10 +463,11 @@
         for (const spanIndex of [i, i + 1]) {
           const span = env.spans[spanIndex];
           if (!span) continue;
+          const ctrl = getCtrl(span);
           ctx.moveTo(span.start.x, span.start.y + haulOffset);
           ctx.quadraticCurveTo(
-            span.control.x,
-            span.control.y + haulOffset,
+            ctrl.x,
+            ctrl.y + haulOffset,
             span.end.x,
             span.end.y + haulOffset
           );
@@ -478,8 +485,9 @@
       ctx.beginPath();
       for (let i = 1; i <= env.spans.length - 2; i += 1) {
         const span = env.spans[i];
+        const ctrl = getCtrl(span);
         ctx.moveTo(span.start.x, span.start.y);
-        ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
+        ctx.quadraticCurveTo(ctrl.x, ctrl.y, span.end.x, span.end.y);
       }
       ctx.stroke();
       ctx.restore();
@@ -922,8 +930,8 @@
 
   function drawPlaceholderGondola(ctx, env, state) {
     const { COLORS } = CONFIG;
-    const anchor = envApi.getCablePoint(env, state.gondola.progress);
-    const cableAngle = envApi.getCableAngle(env, state.gondola.progress);
+    const anchor = envApi.getCablePoint(env, state.gondola.progress, 0, state.cableSway);
+    const cableAngle = envApi.getCableAngle(env, state.gondola.progress, state.cableSway);
 
     // Carriage/trolley follows the cable tangent
     ctx.save();
