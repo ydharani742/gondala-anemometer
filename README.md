@@ -15,6 +15,7 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 │   ├── rotors.js       # Per-tower cup-rotor physics, limits, feedback & hit-testing
 │   ├── wind.js         # Ambient wind, angle-based calculation & gauge equalization
 │   ├── water.js        # 10s rising water surges, lever submersion & lock guards
+│   ├── scoring.js      # Live equalization scoring, clear bonuses, stars & timer
 │   ├── progression.js  # Persistent level unlock & completion tracking (localStorage)
 │   ├── state.js        # Initial state factory, zone helpers, and reset helpers
 │   ├── renderer.js     # HiDPI canvas scene, articulated sheaves, cable pulses & rotors
@@ -63,3 +64,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 17 — Level Progression**: Persistent `localStorage` progression (`js/progression.js`) unlocks the next level after equalizing all required tower gauges, keeps every completed level permanently accessible with saved best times, shows `Cleared / Unlocked` counts and `🔒 Locked` / `✓ Best` card badges on the main menu, displays a `Next Level Unlocked!` banner on completion, and includes a `Reset Progress` button.
 - **Phase 18 — Crosswind & Cable Sway**: Predictable repeatable crosswind cycle (`computeCrosswindForce`) scaled by level difficulty (`Easy: 0.25 / 16s`, `Medium: 0.56 / 14s`, `Hard: 0.80 / 12s`, `Extreme: 1.00 / 10s`), live `Crosswind: Calm / Building / Gust Peak / Easing` HUD bar, dashed equilibrium cable reference line during noticeable sway, and 35% sway damping when equalized.
 - **Phase 19 — Rising Water System**: Dedicated `js/water.js` module driving strict 10-second floodwater surges across Levels 4–6, single-source-of-truth waterline & lever elevation math, direct lower-lever hit-testing (dry levers can be dragged directly; submerged levers are strictly blocked), locked-control toast alerts, and `LOCKED` canvas flashes.
+- **Phase 20 — Score & Timer**: Per-level countdown timer (`90s / 100s / 110s / 60s / 70s / 80s`) with amber/red low-time cues and timeout failure modal, live equalization hold scoring (`+pts/s` scaled by accuracy & tightness), full stage-clear breakdown (`Clear + Accuracy + Precision + Time + Hold`), 1–3 star rating, and persistent `bestScore`/`bestStars`/total points on the main menu.

@@ -31,9 +31,18 @@
       // Loop and timing state
       running: true,
       elapsedTime: 0,
+      remainingTime: initialLevel.timeLimitSec || 90,
+      timeLimit: initialLevel.timeLimitSec || 90,
       deltaTime: 0,
       frameCount: 0,
       fps: 0,
+
+      // Score tracking state
+      score: {
+        current: 0,
+        holdBonus: 0,
+        earningRate: 0,
+      },
 
       // Logical canvas dimensions (CSS pixels)
       viewport: {
@@ -122,8 +131,15 @@
   function resetRunState(state) {
     const level = getLevelById(state.selectedLevelId);
     state.elapsedTime = 0;
+    state.timeLimit = level.timeLimitSec || 90;
+    state.remainingTime = state.timeLimit;
     state.deltaTime = 0;
     state.frameCount = 0;
+    state.score = {
+      current: 0,
+      holdBonus: 0,
+      earningRate: 0,
+    };
     state.selectedRotorIndex = 0;
     state.hoveredRotorIndex = -1;
     state.rotors = rotorsApi.createInitialRotors(level);

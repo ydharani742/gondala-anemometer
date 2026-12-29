@@ -61,8 +61,8 @@
         const statusBadge = !unlocked
           ? `<span class="level-status level-status--locked">&#128274; Locked</span>`
           : completed
-            ? `<span class="level-status level-status--done">&#10003; Best ${formatShortTime(record.bestTime)}</span>`
-            : `<span class="level-status level-status--open">Unlocked</span>`;
+            ? `<span class="level-status level-status--done">${"★".repeat(record.bestStars || 1)} ${(record.bestScore || 0).toLocaleString()} · ${formatShortTime(record.bestTime)}</span>`
+            : `<span class="level-status level-status--open">Unlocked · ${formatShortTime(level.timeLimitSec || 90)}</span>`;
 
         const metaText = !unlocked
           ? `Clear Level ${level.number - 1} to unlock`
@@ -90,7 +90,8 @@
         const cleared = progressApi.getCompletedCount(currentProgress);
         const unlockedCount = progressApi.getUnlockedCount(currentProgress);
         const total = CONFIG.LEVELS.length;
-        progressReadout.textContent = `${cleared}/${total} Cleared · ${unlockedCount}/${total} Unlocked`;
+        const totalPts = progressApi.getTotalScore ? progressApi.getTotalScore(currentProgress) : 0;
+        progressReadout.textContent = `${cleared}/${total} Cleared · ${unlockedCount}/${total} Unlocked · ${totalPts.toLocaleString()} pts`;
       }
 
       if (resetProgressBtn) {

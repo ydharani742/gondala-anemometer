@@ -312,7 +312,7 @@ body {
 }
 
 .hud-card--status {
-  flex: 0 1 224px;
+  flex: 0 1 236px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -686,8 +686,38 @@ body {
 }
 
 /* Level Complete Modal */
+.complete-stats--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+
+.stat-tile--score {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(120, 53, 15, 0.28);
+}
+
+.stat-tile--score .stat-value {
+  color: #fde68a;
+}
+
+.complete-stars {
+  font-size: 1.65rem;
+  letter-spacing: 0.14em;
+  margin: -8px 0 14px;
+  color: #fbbf24;
+  text-shadow: 0 0 14px rgba(251, 191, 36, 0.4);
+}
+
+.complete-breakdown {
+  margin: 0 0 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
 .menu-card--complete {
-  max-width: 480px;
+  max-width: 520px;
 }
 
 .menu-eyebrow--success {
@@ -949,9 +979,59 @@ body {
 
 .hud-timer {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.76rem;
+  font-size: 0.96rem;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
   color: #f8fafc;
+}
+
+.hud-timer.is-warning {
+  color: var(--medium);
+}
+
+.hud-timer.is-critical {
+  color: var(--hard);
+}
+
+.hud-score-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.hud-score-box,
+.hud-timer-box {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.hud-score-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.hud-score-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-score-rate {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--easy);
 }
 
 /* Main Menu & Instructions Overlay */

@@ -6,6 +6,7 @@
     rotors: rotorsApi,
     wind: windApi,
     water: waterApi,
+    scoring: scoringApi,
     progression: progressApi,
     state: stateApi,
     renderer,
@@ -24,8 +25,8 @@
     const levelValue = document.getElementById("level-value");
     const statusValue = document.getElementById("status-value");
     const fpsValue = document.getElementById("fps-value");
+    const scoreValue = document.getElementById("score-value");
     const timeValue = document.getElementById("time-value");
-    const frameValue = document.getElementById("frame-value");
     const tutorialBar = document.getElementById("tutorial-bar");
     const tutorialStepBadge = document.getElementById("tutorial-step-badge");
     const tutorialTitle = document.getElementById("tutorial-title");
@@ -35,9 +36,12 @@
     const completeEyebrow = document.getElementById("complete-eyebrow");
     const completeTitle = document.getElementById("complete-title");
     const completeSubtitle = document.getElementById("complete-subtitle");
+    const completeStars = document.getElementById("complete-stars");
+    const completeScore = document.getElementById("complete-score");
     const completeTime = document.getElementById("complete-time");
+    const completeRemaining = document.getElementById("complete-remaining");
     const completeAccuracy = document.getElementById("complete-accuracy");
-    const completeSpread = document.getElementById("complete-spread");
+    const completeBreakdown = document.getElementById("complete-breakdown");
     const completeUnlockBanner = document.getElementById("complete-unlock-banner");
     const completeReplayBtn = document.getElementById("complete-replay-btn");
     const completeNextBtn = document.getElementById("complete-next-btn");
@@ -179,7 +183,9 @@
 
       if (completeEyebrow) {
         completeEyebrow.textContent = comp.failed
-          ? "Controls Submerged"
+          ? comp.failType === "timeout"
+            ? "Time Expired"
+            : "Controls Submerged"
           : !hasNext && activeLevel.number === CONFIG.LEVELS.length
             ? "All 6 Levels Cleared"
             : "Stage Cleared";
@@ -189,7 +195,9 @@
       }
 
       completeTitle.textContent = comp.failed
-        ? `Level ${activeLevel.number} Flooded`
+        ? comp.failType === "timeout"
+          ? `Time's Up!`
+          : `Level ${activeLevel.number} Flooded`
         : !hasNext && activeLevel.number === CONFIG.LEVELS.length
           ? "Master Operator!"
           : `Level ${activeLevel.number} Complete!`;
@@ -198,9 +206,29 @@
         : !hasNext && activeLevel.number === CONFIG.LEVELS.length
           ? `Conquered ${activeLevel.name} across all ${appState.rotors.length} towers under gale winds and rising floodwater!`
           : `${activeLevel.name} gauges held equalized for ${(appState.equalization.holdGoal || 3).toFixed(1)}s.`;
+
+      if (completeStars) {
+        const showStars = comp.completed && comp.stars;
+        completeStars.classList.toggle("is-hidden", !showStars);
+        if (showStars) {
+          completeStars.textContent = "★".repeat(comp.stars) + "☆".repeat(3 - comp.stars);
+        }
+      }
+      if (completeScore) {
+        completeScore.textContent = (comp.score || 0).toLocaleString();
+      }
       completeTime.textContent = formatClock(comp.time);
+      if (completeRemaining) {
+        completeRemaining.textContent = scoringApi.formatTime(comp.remainingTime || 0);
+      }
       completeAccuracy.textContent = `${comp.accuracy}%`;
-      completeSpread.textContent = `Δ ${comp.spread.toFixed(1)}`;
+      if (completeBreakdown) {
+        const b = comp.breakdown;
+        completeBreakdown.classList.toggle("is-hidden", !b);
+        if (b) {
+          completeBreakdown.textContent = `Clear +${b.baseClear} · Acc +${b.accuracyBonus} · Prec +${b.precisionBonus} · Time +${b.timeBonus} · Hold +${b.holdBonus}`;
+        }
+      }
       if (completeUnlockBanner) {
         const newlyUnlocked = comp.newlyUnlockedLevel;
         completeUnlockBanner.classList.toggle("is-hidden", !newlyUnlocked);
@@ -218,10 +246,23 @@
     function triggerLevelComplete() {
       if (appState.completion.completed || appState.completion.failed) return;
       const activeLevel = stateApi.getLevelById(appState.selectedLevelId);
+      const accuracy = appState.wind.accuracy ?? 100;
+      const spread = appState.equalization.spread;
+      const breakdown = scoringApi.calculateClearScore(activeLevel, {
+        remainingTime: appState.remainingTime,
+        accuracy,
+        spread,
+        holdBonus: appState.score.holdBonus,
+      });
+
+      appState.score.current = breakdown.total;
       const stats = {
         time: appState.elapsedTime,
-        accuracy: appState.wind.accuracy ?? 100,
-        spread: appState.equalization.spread,
+        remainingTime: breakdown.remainingTime,
+        accuracy,
+        spread,
+        score: breakdown.total,
+        stars: breakdown.stars,
       };
       const outcome = progressApi.recordLevelClear(appState.progress, activeLevel, stats);
       appState.progress = outcome.progress;
@@ -229,26 +270,36 @@
       appState.completion = {
         completed: true,
         failed: false,
+        failType: "",
         reason: "",
         newlyUnlockedLevel: outcome.newlyUnlockedLevel,
         time: stats.time,
+        remainingTime: stats.remainingTime,
         accuracy: stats.accuracy,
         spread: stats.spread,
+        score: breakdown.total,
+        stars: breakdown.stars,
+        breakdown,
       };
       menu.buildLevelCards(appState.selectedLevelId, appState.progress);
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
 
-    function triggerLevelFailed(reason) {
+    function triggerLevelFailed(reason, failType) {
       if (appState.completion.completed || appState.completion.failed) return;
       appState.completion = {
         completed: false,
         failed: true,
+        failType: failType || "flooded",
         reason,
         time: appState.elapsedTime,
+        remainingTime: Math.max(0, appState.remainingTime),
         accuracy: appState.wind.accuracy ?? 100,
         spread: appState.equalization.spread,
+        score: appState.score.current,
+        stars: 0,
+        breakdown: null,
       };
       syncHeaderAndHud();
       renderer.render(ctx, appState);
@@ -276,16 +327,18 @@
       } else if (appState.screen === "instructions") {
         statusValue.textContent = "Instructions";
       } else if (appState.completion && appState.completion.failed) {
-        statusValue.textContent = "Flooded";
+        statusValue.textContent = appState.completion.failType === "timeout" ? "Time's Up" : "Flooded";
       } else if (appState.completion && appState.completion.completed) {
         statusValue.textContent = "Complete";
       } else {
         statusValue.textContent = appState.running ? "Running" : "Paused";
       }
 
+      if (scoreValue) {
+        scoreValue.textContent = (appState.score ? appState.score.current : 0).toLocaleString();
+      }
       fpsValue.textContent = Math.round(appState.fps).toString();
-      timeValue.textContent = `${appState.elapsedTime.toFixed(1)}s`;
-      frameValue.textContent = appState.frameCount.toString();
+      timeValue.textContent = scoringApi.formatTime(appState.remainingTime);
 
       togglePauseBtn.textContent = appState.running ? "Pause" : "Resume";
       togglePauseBtn.setAttribute("aria-pressed", String(!appState.running));
@@ -490,14 +543,25 @@
 
       appState.deltaTime = dt;
       appState.elapsedTime += dt;
+      appState.remainingTime = Math.max(0, appState.timeLimit - appState.elapsedTime);
       appState.frameCount += 1;
 
       updateTelemetry(activeLevel, appState.elapsedTime, dt);
+      scoringApi.updateLiveScore(appState, dt);
 
       // Check level completion once gauges are held equalized for the goal duration.
       const eq = appState.equalization;
       if (eq && eq.isEqualized && eq.holdTime >= (eq.holdGoal || 3.0)) {
         triggerLevelComplete();
+        return;
+      }
+
+      // Check countdown timer expiration.
+      if (appState.remainingTime <= 0) {
+        triggerLevelFailed(
+          "The countdown expired before all tower gauges were held equalized.",
+          "timeout"
+        );
       }
     }
 

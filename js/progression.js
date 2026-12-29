@@ -82,6 +82,17 @@
     return count;
   }
 
+  function getTotalScore(progress) {
+    let sum = 0;
+    for (const level of CONFIG.LEVELS) {
+      const rec = progress && progress.completed && progress.completed[level.id];
+      if (rec && Number.isFinite(rec.bestScore)) {
+        sum += rec.bestScore;
+      }
+    }
+    return sum;
+  }
+
   /**
    * Record a level clear, keep the level permanently accessible, unlock the next
    * level if one exists, and persist progress to localStorage.
@@ -92,11 +103,15 @@
     const time = Math.max(0, Number(stats.time) || 0);
     const accuracy = Math.max(0, Math.min(100, Math.round(Number(stats.accuracy) || 0)));
     const spread = Math.max(0, Number(stats.spread) || 0);
+    const score = Math.max(0, Math.round(Number(stats.score) || 0));
+    const stars = Math.max(1, Math.min(3, Math.round(Number(stats.stars) || 1)));
 
     target.completed[level.id] = {
       bestTime: prev ? Math.min(prev.bestTime, time) : time,
       bestAccuracy: prev ? Math.max(prev.bestAccuracy, accuracy) : accuracy,
       bestSpread: prev ? Math.min(prev.bestSpread, spread) : spread,
+      bestScore: prev ? Math.max(prev.bestScore || 0, score) : score,
+      bestStars: prev ? Math.max(prev.bestStars || 1, stars) : stars,
       clears: prev ? (prev.clears || 1) + 1 : 1,
     };
 
@@ -136,6 +151,7 @@
     isLevelUnlocked,
     getCompletedCount,
     getUnlockedCount,
+    getTotalScore,
     recordLevelClear,
     resetProgress,
   };

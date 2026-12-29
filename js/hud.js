@@ -3,17 +3,18 @@
 
   global.GondolaApp = global.GondolaApp || {};
 
-  const { CONFIG, state: stateApi } = global.GondolaApp;
+  const { CONFIG, scoring: scoringApi, state: stateApi } = global.GondolaApp;
 
   function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
   }
 
   function formatClock(seconds) {
-    const total = Math.max(0, Math.floor(seconds));
-    const mins = Math.floor(total / 60);
-    const secs = total % 60;
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    return scoringApi && scoringApi.formatTime
+      ? scoringApi.formatTime(seconds)
+      : `${String(Math.floor(Math.max(0, seconds) / 60)).padStart(2, "0")}:${String(
+          Math.floor(Math.max(0, seconds) % 60)
+        ).padStart(2, "0")}`;
   }
 
   function createHudController({ onSelectRotor, onNudgeRotor, onSetRotorAngle } = {}) {
@@ -76,6 +77,8 @@
     const cwPhaseEl = document.getElementById("hud-cw-phase");
     const cwForceEl = document.getElementById("hud-cw-force");
     const cwFillEl = document.getElementById("hud-cw-fill");
+    const scoreValueEl = document.getElementById("hud-score-value");
+    const scoreRateEl = document.getElementById("hud-score-rate");
     const timerEl = document.getElementById("hud-timer");
 
     function rebuildDynamicTowerControls(rotors) {
@@ -402,7 +405,18 @@
         cwForceEl.textContent = `${forcePct}%`;
         cwFillEl.style.width = `${forcePct}%`;
       }
-      timerEl.textContent = formatClock(appState.elapsedTime);
+      if (scoreValueEl && appState.score) {
+        scoreValueEl.textContent = (appState.score.current || 0).toLocaleString();
+      }
+      if (scoreRateEl && appState.score) {
+        const rate = appState.score.earningRate || 0;
+        scoreRateEl.classList.toggle("is-hidden", rate <= 0);
+        if (rate > 0) scoreRateEl.textContent = `+${rate}/s`;
+      }
+      const rem = Math.max(0, appState.remainingTime ?? 0);
+      timerEl.textContent = formatClock(rem);
+      timerEl.classList.toggle("is-warning", rem <= 20 && rem > 10);
+      timerEl.classList.toggle("is-critical", rem <= 10);
     }
 
     return {
