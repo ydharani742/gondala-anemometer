@@ -52,9 +52,11 @@
 
       // Domain telemetry state
       wind: {
-        speed: initialLevel.windBase,
+        ambientSpeed: initialLevel.windBase, // true line-average wind (km/h)
+        speed: initialLevel.windBase, // calculated reading from rotor angles (km/h)
         gustPeak: initialLevel.windBase,
         direction: 0, // degrees: 0 = West->East (left to right)
+        accuracy: 100, // % capture efficiency across T1-T3
         zone: getWindZone(initialLevel.windBase),
       },
       water: {
@@ -80,9 +82,11 @@
     state.selectedRotorIndex = 0;
     state.hoveredRotorIndex = -1;
     state.rotors = rotorsApi.createInitialRotors(level);
+    state.wind.ambientSpeed = level.windBase;
     state.wind.speed = level.windBase;
     state.wind.gustPeak = level.windBase;
     state.wind.direction = 0;
+    state.wind.accuracy = 100;
     state.wind.zone = getWindZone(level.windBase);
     state.water.level = level.initialWater;
     state.water.slosh = 0;

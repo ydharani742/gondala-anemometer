@@ -485,6 +485,36 @@
     }
   }
 
+  function drawWindStreaks(ctx, width, height, state) {
+    if (state.screen !== "playing") return;
+    const speed = state.wind.ambientSpeed || state.wind.speed || 0;
+    if (speed < 3) return;
+
+    const angleRad = ((state.wind.direction || 0) * Math.PI) / 180;
+    const time = state.elapsedTime || 0;
+    const streakCount = 8;
+    const alpha = Math.min(0.42, 0.1 + speed / 120);
+    const len = 26 + speed * 0.9;
+    const travelRate = 40 + speed * 5.2;
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = "round";
+
+    for (let i = 0; i < streakCount; i += 1) {
+      const baseY = height * (0.19 + ((i * 0.083) % 0.42));
+      const offset = (i * 217 + time * travelRate * (0.85 + (i % 3) * 0.15)) % (width + len * 2);
+      const x = offset - len;
+
+      ctx.beginPath();
+      ctx.moveTo(x, baseY);
+      ctx.lineTo(x + Math.cos(angleRad) * len, baseY + Math.sin(angleRad) * len);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawSheaveRotors(ctx, env, state) {
     const { COLORS, ROTORS } = CONFIG;
     const inPlaying = state.screen === "playing";
@@ -574,17 +604,18 @@
       ctx.arc(pivot.x, pivot.y + 8, 2.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Compact angle badge above each sheave rotor during gameplay
+      // Compact angle & wind-reading badge above each sheave rotor during gameplay
       if (inPlaying) {
         const rounded = Math.round(rotor.tiltAngle);
         const signed = `${rounded > 0 ? "+" : ""}${rounded}°`;
         const effPct = Math.round(rotor.efficiency * 100);
-        const label = `${rotor.label} ${signed}`;
+        const reading = Math.round(rotor.measuredWind || 0);
+        const label = `${rotor.label} ${signed} · ${reading}`;
 
         ctx.save();
         ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
         const metrics = ctx.measureText(label);
-        const pillW = Math.max(44, metrics.width + 12);
+        const pillW = Math.max(66, metrics.width + 12);
         const pillH = 16;
         const pillX = pivot.x - pillW / 2;
         const pillY = pivot.y - ROTORS.armRadius - 22;
@@ -720,6 +751,7 @@
 
     ctx.clearRect(0, 0, width, height);
     drawSky(ctx, width, height, env);
+    drawWindStreaks(ctx, width, height, state);
     drawFarMountains(ctx, width, height, env);
     drawMidRidge(ctx, width, height, env);
     drawForegroundSlope(ctx, width, height, env);

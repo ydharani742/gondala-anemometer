@@ -384,6 +384,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.hud-tower-readings {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.64rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .hud-pill {
   display: inline-block;
   align-self: flex-start;

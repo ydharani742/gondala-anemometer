@@ -4,6 +4,7 @@
   const {
     CONFIG,
     rotors: rotorsApi,
+    wind: windApi,
     state: stateApi,
     renderer,
     createGameLoop,
@@ -45,7 +46,7 @@
       if (!rotor) return;
       const result = rotorsApi.setRotorAngle(rotor, targetDeg);
       appState.anemometer.tiltAngle = result.angle;
-      rotor.efficiency = rotorsApi.getRotorEfficiency(result.angle, appState.wind.direction);
+      windApi.recalculateReadings(appState);
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
@@ -117,6 +118,8 @@
     function startLevel() {
       instructionsReturnScreen = "menu";
       stateApi.resetRunState(appState);
+      windApi.recalculateReadings(appState);
+      appState.wind.gustPeak = appState.wind.speed;
       appState.running = true;
       setScreen("playing");
     }
@@ -126,8 +129,10 @@
       const level = stateApi.getLevelById(levelId);
       appState.rotors = rotorsApi.createInitialRotors(level);
       appState.selectedRotorIndex = 0;
-      appState.wind.speed = level.windBase;
-      appState.wind.zone = stateApi.getWindZone(level.windBase);
+      appState.wind.ambientSpeed = level.windBase;
+      appState.wind.direction = 0;
+      windApi.recalculateReadings(appState);
+      appState.wind.gustPeak = appState.wind.speed;
       menu.setSelectedLevel(levelId);
       syncHeaderAndHud();
     }
@@ -161,30 +166,14 @@
         (shiftHeld ? CONFIG.ROTORS.fineMultiplier : 1);
       const result = rotorsApi.setRotorAngle(selectedRotor, selectedRotor.tiltAngle + tiltDir * rate * dt);
       appState.anemometer.tiltAngle = result.angle;
-      selectedRotor.efficiency = rotorsApi.getRotorEfficiency(result.angle, appState.wind.direction);
+      windApi.recalculateReadings(appState);
     }
 
     function updateTelemetry(level, t, dt) {
-      const wave =
-        Math.sin(t * 0.65) * level.windAmp +
-        Math.pow(Math.max(0, Math.sin(t * 0.42 + 1.1)), 2) * level.windGustAmp;
-      const windSpeed = Math.min(
-        CONFIG.WIND_GAUGE.max,
-        Math.max(CONFIG.WIND_GAUGE.min, level.windBase + wave)
-      );
+      // Advance ambient wind conditions and compute rotor-based wind readings.
+      windApi.updateWind(appState, level, t, dt);
 
-      appState.wind.speed = windSpeed;
-      appState.wind.direction = Math.sin(t * 0.35) * 14;
-      appState.wind.zone = stateApi.getWindZone(windSpeed);
-
-      // Gust peak tracks recent highs and gently decays.
-      if (windSpeed > appState.wind.gustPeak) {
-        appState.wind.gustPeak = windSpeed;
-      } else {
-        appState.wind.gustPeak = Math.max(windSpeed, appState.wind.gustPeak - dt * 1.6);
-      }
-
-      // Spin all three tower cable-sheave rotors according to wind & individual tilt angle.
+      // Spin all three tower cable-sheave rotors from local wind & tilt angle.
       rotorsApi.updateRotors(appState.rotors, appState.wind, dt);
 
       // Sync cabin roof anemometer angle & spin to the selected rotor.
@@ -195,11 +184,12 @@
           (appState.anemometer.rotorAngle + selectedRotor.spinSpeed * dt) % (Math.PI * 2);
       }
 
-      // Cabin ballast slosh and cable sway respond to wind speed.
+      // Cabin ballast slosh and cable sway respond to ambient wind speed.
+      const ambientWind = appState.wind.ambientSpeed;
       const gustFactor =
-        (windSpeed - level.windBase) / Math.max(1, level.windAmp + level.windGustAmp);
+        (ambientWind - level.windBase) / Math.max(1, level.windAmp + level.windGustAmp);
       appState.water.slosh =
-        Math.sin(t * level.previewSwayFreq) * Math.min(1, 0.25 + windSpeed / 60);
+        Math.sin(t * level.previewSwayFreq) * Math.min(1, 0.25 + ambientWind / 60);
 
       const swayAmp = level.previewSwayAmp * (0.75 + 0.35 * Math.max(0, gustFactor));
       appState.gondola.swayAngle = Math.sin(t * level.previewSwayFreq) * swayAmp;
@@ -256,6 +246,8 @@
     function resetSimulation() {
       if (appState.screen !== "playing") return;
       stateApi.resetState(appState);
+      windApi.recalculateReadings(appState);
+      appState.wind.gustPeak = appState.wind.speed;
       syncHeaderAndHud();
       renderer.render(ctx, appState);
     }
@@ -300,7 +292,7 @@
             dragState.startAngle + (pt.x - dragState.startX) * sens
           );
           appState.anemometer.tiltAngle = result.angle;
-          rotor.efficiency = rotorsApi.getRotorEfficiency(result.angle, appState.wind.direction);
+          windApi.recalculateReadings(appState);
           syncHeaderAndHud();
           renderer.render(ctx, appState);
         }

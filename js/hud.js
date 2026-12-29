@@ -24,6 +24,7 @@
     const windGustTick = document.getElementById("hud-wind-gust-tick");
     const windSpeedEl = document.getElementById("hud-wind-speed");
     const windGustEl = document.getElementById("hud-wind-gust");
+    const windTowersEl = document.getElementById("hud-wind-towers");
     const windZoneEl = document.getElementById("hud-wind-zone");
     const windDirArrow = document.getElementById("hud-wind-dir-arrow");
 
@@ -100,7 +101,12 @@
       windNeedle.setAttribute("transform", `rotate(${needleDeg.toFixed(1)} 50 50)`);
       windGustTick.setAttribute("transform", `rotate(${gustDeg.toFixed(1)} 50 50)`);
       windSpeedEl.textContent = `${Math.round(speed)}`;
-      windGustEl.textContent = `Gust ${Math.round(gust)} km/h`;
+      windGustEl.textContent = `Gust ${Math.round(gust)} km/h · Acc ${appState.wind.accuracy ?? 100}%`;
+      if (windTowersEl && appState.rotors) {
+        windTowersEl.textContent = appState.rotors
+          .map((r) => `${r.label} ${Math.round(r.measuredWind || 0)}`)
+          .join(" · ");
+      }
       windZoneEl.textContent = zone.charAt(0).toUpperCase() + zone.slice(1);
       windZoneEl.className = `hud-pill hud-pill--${zone}`;
       windDirArrow.style.transform = `rotate(${Math.round(appState.wind.direction)}deg)`;

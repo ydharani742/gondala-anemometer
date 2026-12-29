@@ -11,7 +11,7 @@
     <header class="app-header">
       <div class="title-group">
         <h1>Gondola Anemometer</h1>
-        <span class="badge">Phase 7 &middot; Rotor Angle Controls</span>
+        <span class="badge">Phase 8 &middot; Wind-Speed Calculation</span>
       </div>
       <div class="controls" id="game-controls">
         <button id="guide-btn" type="button" class="btn is-hidden">
@@ -68,7 +68,8 @@
               <span class="hud-unit">km/h</span>
               <span id="hud-wind-zone" class="hud-pill hud-pill--safe">Safe</span>
             </div>
-            <div id="hud-wind-gust" class="hud-sub">Gust 0 km/h</div>
+            <div id="hud-wind-gust" class="hud-sub">Gust 0 km/h &middot; Acc 100%</div>
+            <div id="hud-wind-towers" class="hud-tower-readings">T1 0 · T2 0 · T3 0</div>
           </div>
         </section>
 
@@ -355,6 +356,7 @@
   <script src="js/config.js" defer></script>
   <script src="js/environment.js" defer></script>
   <script src="js/rotors.js" defer></script>
+  <script src="js/wind.js" defer></script>
   <script src="js/state.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>

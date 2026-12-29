@@ -54,6 +54,8 @@
         phase: index * 1.1, // stagger initial cup positions visually
         spinSpeed: 0,
         efficiency: getRotorEfficiency(tiltAngle, 0),
+        localWind: 0,
+        localDirection: 0,
         measuredWind: 0,
       };
     });
@@ -75,14 +77,18 @@
    */
   function updateRotors(rotors, wind, dt) {
     const { spinFactor, minSpinRate, maxSpinRate } = CONFIG.ROTORS;
-    const windSpeed = Math.max(0, wind.speed || 0);
-    const windDir = wind.direction || 0;
+    const fallbackSpeed = Math.max(0, wind.ambientSpeed ?? wind.speed ?? 0);
+    const fallbackDir = wind.direction || 0;
 
     for (const rotor of rotors) {
-      const efficiency = getRotorEfficiency(rotor.tiltAngle, windDir);
+      const localSpeed = rotor.localWind !== undefined && rotor.localWind > 0
+        ? rotor.localWind
+        : fallbackSpeed;
+      const localDir = rotor.localDirection !== undefined ? rotor.localDirection : fallbackDir;
+      const efficiency = getRotorEfficiency(rotor.tiltAngle, localDir);
       const targetSpeed = Math.min(
         maxSpinRate,
-        minSpinRate + windSpeed * spinFactor * efficiency
+        minSpinRate + localSpeed * spinFactor * efficiency
       );
 
       // Smooth angular inertia so tilting a rotor ramps speed naturally.
@@ -90,7 +96,7 @@
       rotor.spinSpeed += (targetSpeed - rotor.spinSpeed) * blend;
       rotor.phase = (rotor.phase + rotor.spinSpeed * dt) % (Math.PI * 2);
       rotor.efficiency = efficiency;
-      rotor.measuredWind = windSpeed * efficiency;
+      rotor.measuredWind = localSpeed * efficiency;
     }
   }
 
