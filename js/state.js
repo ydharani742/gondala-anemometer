@@ -1,0 +1,50 @@
+(function (global) {
+  "use strict";
+
+  global.GondolaApp = global.GondolaApp || {};
+
+  function createInitialState() {
+    return {
+      // Loop and timing state
+      running: true,
+      elapsedTime: 0,
+      deltaTime: 0,
+      frameCount: 0,
+      fps: 0,
+
+      // Logical canvas dimensions (CSS pixels)
+      viewport: {
+        width: 0,
+        height: 0,
+        dpr: 1,
+      },
+
+      // Placeholder domain entities for upcoming phases
+      wind: {
+        speed: 0,
+        direction: 0,
+      },
+      gondola: {
+        progress: 0.5,
+        swayAngle: 0,
+      },
+      anemometer: {
+        rotorAngle: 0,
+      },
+    };
+  }
+
+  function resetState(state) {
+    const fresh = createInitialState();
+    fresh.viewport.width = state.viewport.width;
+    fresh.viewport.height = state.viewport.height;
+    fresh.viewport.dpr = state.viewport.dpr;
+    fresh.running = state.running;
+    Object.assign(state, fresh);
+  }
+
+  global.GondolaApp.state = {
+    createInitialState,
+    resetState,
+  };
+})(window);
