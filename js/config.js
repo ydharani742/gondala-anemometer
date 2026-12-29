@@ -510,8 +510,8 @@
         cableSwayFreq: 1.5,
         risingWater: true,
         initialWater: 22,
-        waterRiseInterval: 9.0,
-        waterRiseStep: 13,
+        waterRiseInterval: 10.0,
+        waterRiseStep: 14,
         maxWaterLevel: 100,
         gondolaProgress: 0.50,
         towers: Object.freeze([

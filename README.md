@@ -14,6 +14,7 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 │   ├── environment.js  # Terrain, station, tower, and sagged cable geometry helpers
 │   ├── rotors.js       # Per-tower cup-rotor physics, limits, feedback & hit-testing
 │   ├── wind.js         # Ambient wind, angle-based calculation & gauge equalization
+│   ├── water.js        # 10s rising water surges, lever submersion & lock guards
 │   ├── progression.js  # Persistent level unlock & completion tracking (localStorage)
 │   ├── state.js        # Initial state factory, zone helpers, and reset helpers
 │   ├── renderer.js     # HiDPI canvas scene, articulated sheaves, cable pulses & rotors
@@ -61,3 +62,4 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 - **Phase 16 — Level 6 (Summit Tempest — Finale)**: Final challenge combining 6 towers (`T1`–`T6`), dark tempest skies with slanted wind-driven rain/sleet, gale crosswinds (`36–58 km/h`, `±34°` drift), heavy cable sway, faster flood surges (`+13%` every `9s`, locking `T1`–`T6` levers at `34/47/60/73/86/98%`), `Extreme` difficulty badge, `Δ ≤ 1.5 km/h` tolerance held for `4.5s`, and a **Master Operator!** victory finale modal.
 - **Phase 17 — Level Progression**: Persistent `localStorage` progression (`js/progression.js`) unlocks the next level after equalizing all required tower gauges, keeps every completed level permanently accessible with saved best times, shows `Cleared / Unlocked` counts and `🔒 Locked` / `✓ Best` card badges on the main menu, displays a `Next Level Unlocked!` banner on completion, and includes a `Reset Progress` button.
 - **Phase 18 — Crosswind & Cable Sway**: Predictable repeatable crosswind cycle (`computeCrosswindForce`) scaled by level difficulty (`Easy: 0.25 / 16s`, `Medium: 0.56 / 14s`, `Hard: 0.80 / 12s`, `Extreme: 1.00 / 10s`), live `Crosswind: Calm / Building / Gust Peak / Easing` HUD bar, dashed equilibrium cable reference line during noticeable sway, and 35% sway damping when equalized.
+- **Phase 19 — Rising Water System**: Dedicated `js/water.js` module driving strict 10-second floodwater surges across Levels 4–6, single-source-of-truth waterline & lever elevation math, direct lower-lever hit-testing (dry levers can be dragged directly; submerged levers are strictly blocked), locked-control toast alerts, and `LOCKED` canvas flashes.

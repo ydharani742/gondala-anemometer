@@ -464,6 +464,26 @@ body {
   transition: width 60ms linear;
 }
 
+/* Rising Water / Submerged Lever Alert Toast */
+.water-alert-toast {
+  position: absolute;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(127, 29, 29, 0.92);
+  border: 1px solid rgba(248, 113, 113, 0.78);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+  color: #fef2f2;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
 /* Separate Per-Tower Wind Gauges Strip */
 .hud-tower-gauges {
   position: absolute;

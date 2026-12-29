@@ -5,6 +5,7 @@
     CONFIG,
     rotors: rotorsApi,
     wind: windApi,
+    water: waterApi,
     progression: progressApi,
     state: stateApi,
     renderer,
@@ -41,9 +42,27 @@
     const completeReplayBtn = document.getElementById("complete-replay-btn");
     const completeNextBtn = document.getElementById("complete-next-btn");
     const completeMenuBtn = document.getElementById("complete-menu-btn");
+    const waterAlertToast = document.getElementById("water-alert-toast");
 
     const appState = stateApi.createInitialState();
     appState.progress = progressApi.loadProgress();
+    let waterAlertTimer = 0;
+
+    function showWaterAlert(message, duration) {
+      waterAlertTimer = duration || 2.4;
+      if (waterAlertToast) {
+        waterAlertToast.textContent = message;
+        waterAlertToast.classList.remove("is-hidden");
+      }
+    }
+
+    function updateWaterAlert(dt) {
+      if (waterAlertTimer <= 0) return;
+      waterAlertTimer = Math.max(0, waterAlertTimer - dt);
+      if (waterAlertTimer === 0 && waterAlertToast) {
+        waterAlertToast.classList.add("is-hidden");
+      }
+    }
     const heldKeys = new Set();
     let shiftHeld = false;
     let dragState = null;
@@ -63,6 +82,12 @@
       const rotor = appState.rotors && appState.rotors[appState.selectedRotorIndex];
       if (!rotor) return;
       const result = rotorsApi.setRotorAngle(rotor, targetDeg);
+      if (result.locked) {
+        showWaterAlert(`${rotor.label} lower control lever is submerged — locked!`, 2.0);
+        syncHeaderAndHud();
+        renderer.render(ctx, appState);
+        return;
+      }
       appState.anemometer.tiltAngle = result.angle;
       windApi.recalculateReadings(appState);
       if (appState.running && Math.abs(result.delta) >= 0.5) {
@@ -272,6 +297,8 @@
       shiftHeld = false;
       dragState = null;
       appState.hoveredRotorIndex = -1;
+      waterAlertTimer = 0;
+      if (waterAlertToast) waterAlertToast.classList.add("is-hidden");
       canvas.style.cursor = "";
       menu.setScreen(nextScreen, instructionsReturnScreen);
       syncHeaderAndHud();
@@ -400,54 +427,22 @@
         level.previewSwayAmp * (0.65 + 0.55 * cw.envelope) * eqDamp;
       appState.gondola.swayAngle = Math.sin(appState.cableSway.phase * 0.9) * swayAmp;
 
-      // Rising floodwater every 10 seconds on Level 4+ submerges lower control levers.
-      const water = appState.water;
-      if (water.risingActive) {
-        const maxWater = level.maxWaterLevel || 100;
-        if (water.surgeFlash > 0) {
-          water.surgeFlash = Math.max(0, water.surgeFlash - dt * 1.4);
-        }
+      // Rising floodwater every 10 seconds detects and locks submerged lower control levers.
+      const waterOutcome = waterApi.updateWaterSystem(appState, level, dt);
+      if (waterOutcome.newlySubmerged.length > 0) {
+        const names = waterOutcome.newlySubmerged.map((r) => r.label).join(", ");
+        showWaterAlert(`⚠ Water surge! ${names} lower lever submerged — control locked.`, 3.0);
+      } else if (waterOutcome.surged && !waterOutcome.allSubmerged) {
+        showWaterAlert(`⚠ Floodwater surged +${appState.water.riseStep}%!`, 2.0);
+      }
 
-        if (water.targetLevel < maxWater) {
-          water.nextSurgeIn -= dt;
-          if (water.nextSurgeIn <= 0) {
-            water.surgeCount += 1;
-            water.targetLevel = Math.min(maxWater, water.targetLevel + water.riseStep);
-            water.nextSurgeIn += water.riseInterval;
-            water.surgeFlash = 1;
-          }
-        } else {
-          water.nextSurgeIn = 0;
-        }
-
-        // Smoothly rise toward the latest surge height.
-        const riseRate = Math.max(6, water.riseStep * 1.4);
-        if (water.level < water.targetLevel) {
-          water.level = Math.min(water.targetLevel, water.level + riseRate * dt);
-        }
-
-        // Check each tower's lower control lever against the live waterline.
-        let submergedCount = 0;
-        for (const rotor of appState.rotors) {
-          if (rotor.leverThreshold !== null && water.level >= rotor.leverThreshold) {
-            if (!rotor.submerged) {
-              rotor.submerged = true;
-              rotor.lockedFlash = 1;
-            }
-            submergedCount += 1;
-          }
-        }
-
-        // If every lever is submerged and gauges aren't equalized, the run floods out.
-        if (
-          appState.rotors.length > 0 &&
-          submergedCount === appState.rotors.length &&
-          !(appState.equalization && appState.equalization.isEqualized)
-        ) {
-          triggerLevelFailed(
-            `Rising water submerged all ${appState.rotors.length} lower control levers before the gauges were equalized.`
-          );
-        }
+      if (
+        waterOutcome.allSubmerged &&
+        !(appState.equalization && appState.equalization.isEqualized)
+      ) {
+        triggerLevelFailed(
+          `Rising water submerged all ${appState.rotors.length} lower control levers before the gauges were equalized.`
+        );
       }
     }
 
@@ -489,6 +484,7 @@
         applyKeyboardRotorInput(dt);
       }
       rotorsApi.decayRotorFeedback(appState.rotors, dt);
+      updateWaterAlert(dt);
 
       if (!appState.running || runEnded) return;
 
@@ -537,15 +533,27 @@
     canvas.addEventListener("pointerdown", (event) => {
       if (appState.screen !== "playing") return;
       const pt = getCanvasPoint(event);
-      const hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      let hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      if (hitIndex === -1) {
+        hitIndex = waterApi.hitTestLever(appState.environment, appState, pt.x, pt.y);
+      }
       if (hitIndex === -1) return;
 
       selectRotor(hitIndex);
+      const rotor = appState.rotors[hitIndex];
+      if (!waterApi.canUseRotor(rotor)) {
+        rotor.lockedFlash = 1;
+        showWaterAlert(`${rotor.label} lower control lever is submerged — locked!`, 2.0);
+        syncHeaderAndHud();
+        renderer.render(ctx, appState);
+        return;
+      }
+
       dragState = {
         pointerId: event.pointerId,
         rotorIndex: hitIndex,
         startX: pt.x,
-        startAngle: appState.rotors[hitIndex].tiltAngle,
+        startAngle: rotor.tiltAngle,
       };
       canvas.setPointerCapture(event.pointerId);
       canvas.style.cursor = "ew-resize";
@@ -573,15 +581,26 @@
         return;
       }
 
-      const hoverIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      let hoverIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      if (hoverIndex === -1) {
+        hoverIndex = waterApi.hitTestLever(appState.environment, appState, pt.x, pt.y);
+      }
       appState.hoveredRotorIndex = hoverIndex;
-      canvas.style.cursor = hoverIndex !== -1 ? "pointer" : "";
+      if (hoverIndex !== -1) {
+        const hoveredRotor = appState.rotors[hoverIndex];
+        canvas.style.cursor = waterApi.canUseRotor(hoveredRotor) ? "pointer" : "not-allowed";
+      } else {
+        canvas.style.cursor = "";
+      }
     });
 
     canvas.addEventListener("dblclick", (event) => {
       if (appState.screen !== "playing") return;
       const pt = getCanvasPoint(event);
-      const hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      let hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+      if (hitIndex === -1) {
+        hitIndex = waterApi.hitTestLever(appState.environment, appState, pt.x, pt.y);
+      }
       if (hitIndex === -1) return;
       selectRotor(hitIndex);
       setSelectedRotorAngle(0);
@@ -593,7 +612,10 @@
         if (appState.screen !== "playing") return;
         event.preventDefault();
         const pt = getCanvasPoint(event);
-        const hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+        let hitIndex = rotorsApi.hitTestRotor(appState.environment, pt.x, pt.y);
+        if (hitIndex === -1) {
+          hitIndex = waterApi.hitTestLever(appState.environment, appState, pt.x, pt.y);
+        }
         if (hitIndex !== -1 && hitIndex !== appState.selectedRotorIndex) {
           selectRotor(hitIndex);
         }

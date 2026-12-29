@@ -3,7 +3,7 @@
 
   global.GondolaApp = global.GondolaApp || {};
 
-  const { CONFIG, environment: envApi, rotors: rotorsApi } = global.GondolaApp;
+  const { CONFIG, environment: envApi, rotors: rotorsApi, water: waterApi } = global.GondolaApp;
 
   function getActiveLevel(state) {
     const levels = CONFIG.LEVELS || [];
@@ -1061,6 +1061,9 @@
   }
 
   function getWaterSurfaceY(height, waterLevelPct) {
+    if (waterApi && waterApi.getWaterSurfaceY) {
+      return waterApi.getWaterSurfaceY(height, waterLevelPct);
+    }
     const maxWaterHeight = height * 0.42;
     const clamped = Math.max(0, Math.min(100, waterLevelPct));
     return height - (clamped / 100) * maxWaterHeight;
