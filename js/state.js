@@ -105,6 +105,11 @@
         phase: 0,
         ampX: 0,
         ampY: 0,
+        force: 0,
+        intensity: 0.25,
+        phaseLabel: "Calm",
+        cyclePhase: 0,
+        dirSign: 0,
         level: "low", // "low" | "mild" | "high"
       },
       anemometer: {
@@ -171,7 +176,12 @@
       phase: 0,
       ampX: 0,
       ampY: 0,
-      level: level.crosswindSway ? "mild" : "low",
+      force: 0,
+      intensity: (CONFIG.CROSSWIND_PROFILES[level.difficulty] || {}).intensity || 0.25,
+      phaseLabel: "Calm",
+      cyclePhase: 0,
+      dirSign: 0,
+      level: level.difficulty === "Extreme" ? "high" : level.crosswindSway ? "mild" : "low",
     };
     state.anemometer.rotorAngle = 0;
     state.anemometer.tiltAngle = state.rotors[0] ? state.rotors[0].tiltAngle : 0;

@@ -103,6 +103,38 @@
       minAvgReading: 2.0,
     }),
 
+    // Predictable crosswind force & cable sway scaling by level difficulty.
+    CROSSWIND_PROFILES: Object.freeze({
+      Easy: Object.freeze({
+        intensity: 0.25,
+        cyclePeriodSec: 16.0,
+        baseAmpX: 1.2,
+        baseAmpY: 3.2,
+        baseFreq: 0.72,
+      }),
+      Medium: Object.freeze({
+        intensity: 0.56,
+        cyclePeriodSec: 14.0,
+        baseAmpX: 4.5,
+        baseAmpY: 11.5,
+        baseFreq: 1.05,
+      }),
+      Hard: Object.freeze({
+        intensity: 0.80,
+        cyclePeriodSec: 12.0,
+        baseAmpX: 7.0,
+        baseAmpY: 18.5,
+        baseFreq: 1.28,
+      }),
+      Extreme: Object.freeze({
+        intensity: 1.0,
+        cyclePeriodSec: 10.0,
+        baseAmpX: 9.8,
+        baseAmpY: 26.5,
+        baseFreq: 1.52,
+      }),
+    }),
+
     // Playable levels selectable from the main menu.
     LEVELS: Object.freeze([
       Object.freeze({

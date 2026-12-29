@@ -73,6 +73,9 @@
     const statusDotEl = document.getElementById("hud-status-dot");
     const statusTextEl = document.getElementById("hud-status-text");
     const swayPillEl = document.getElementById("hud-sway-pill");
+    const cwPhaseEl = document.getElementById("hud-cw-phase");
+    const cwForceEl = document.getElementById("hud-cw-force");
+    const cwFillEl = document.getElementById("hud-cw-fill");
     const timerEl = document.getElementById("hud-timer");
 
     function rebuildDynamicTowerControls(rotors) {
@@ -392,6 +395,12 @@
         swayPillEl.className = `hud-pill hud-pill--${
           swayLvl === "high" ? "gale" : swayLvl === "mild" ? "caution" : "safe"
         }`;
+      }
+      if (cwPhaseEl && cwForceEl && cwFillEl && appState.cableSway) {
+        const forcePct = Math.round(clamp((appState.cableSway.force || 0) * 100, 0, 100));
+        cwPhaseEl.textContent = `Crosswind: ${appState.cableSway.phaseLabel || "Calm"}`;
+        cwForceEl.textContent = `${forcePct}%`;
+        cwFillEl.style.width = `${forcePct}%`;
       }
       timerEl.textContent = formatClock(appState.elapsedTime);
     }

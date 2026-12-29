@@ -448,6 +448,22 @@
       ctx.restore();
     }
 
+    // Faint dashed equilibrium cable reference line so gradual sway is clearly readable
+    if (state && state.screen === "playing" && cableSway && (cableSway.ampY || 0) >= 5) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      for (const span of env.spans) {
+        ctx.moveTo(span.start.x, span.start.y);
+        ctx.quadraticCurveTo(span.control.x, span.control.y, span.end.x, span.end.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     // Primary overhead track cable
     ctx.strokeStyle = COLORS.trackCable;
     ctx.lineWidth = 2.6;

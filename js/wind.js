@@ -21,6 +21,59 @@
   }
 
   /**
+   * Compute a smooth, predictable crosswind force scaled to level difficulty.
+   * Uses a repeatable cycle so players can anticipate Calm -> Building ->
+   * Gust Peak -> Easing phases as the cable gradually shifts.
+   */
+  function computeCrosswindForce(level, t) {
+    const profiles = CONFIG.CROSSWIND_PROFILES || {};
+    const profile = profiles[level.difficulty] || profiles.Easy || {
+      intensity: 0.25,
+      cyclePeriodSec: 16,
+      baseAmpX: 1.2,
+      baseAmpY: 3.2,
+      baseFreq: 0.72,
+    };
+
+    const period = profile.cyclePeriodSec || 14;
+    const cyclePhase = (((t % period) + period) % period) / period; // 0..1
+    const rad = cyclePhase * Math.PI * 2;
+
+    // Predictable envelope (0.35..1.0) so cables always breathe smoothly.
+    const envelope = 0.675 - 0.325 * Math.cos(rad);
+    const derivative = Math.sin(rad); // >0 building, <0 easing
+    const force = clamp(envelope * profile.intensity, 0, 1);
+
+    // Direction oscillates gently over two full gust cycles.
+    const dirSign = Math.sin(rad * 0.5);
+    const phaseLabel =
+      envelope < 0.45
+        ? "Calm"
+        : envelope > 0.88
+          ? "Gust Peak"
+          : derivative >= 0
+            ? "Building"
+            : "Easing";
+
+    const rawAmpX = Math.max(level.cableSwayAmpX || 0, profile.baseAmpX);
+    const rawAmpY = Math.max(level.cableSwayAmpY || 0, profile.baseAmpY);
+    const rawFreq = Math.max(level.cableSwayFreq || 0, profile.baseFreq);
+
+    return {
+      force,
+      envelope,
+      intensity: profile.intensity,
+      cyclePhase,
+      cyclePeriodSec: period,
+      phaseLabel,
+      dirSign,
+      targetAmpX: rawAmpX * envelope,
+      targetAmpY: rawAmpY * envelope,
+      targetFreq: rawFreq,
+    };
+  }
+
+  /**
    * Compute ambient alpine wind conditions (speed + direction) at time `t`
    * for the active level before rotor-angle capture efficiency is applied.
    */
@@ -179,6 +232,7 @@
 
   global.GondolaApp.wind = {
     getWindZone,
+    computeCrosswindForce,
     sampleAmbientWind,
     evaluateEqualization,
     recalculateReadings,
