@@ -141,7 +141,7 @@
     };
     state.water.level = level.initialWater;
     state.water.slosh = 0;
-    state.gondola.progress = 0.375;
+    state.gondola.progress = level.gondolaProgress !== undefined ? level.gondolaProgress : 0.375;
     state.gondola.swayAngle = 0;
     state.anemometer.rotorAngle = 0;
     state.anemometer.tiltAngle = state.rotors[0] ? state.rotors[0].tiltAngle : 0;

@@ -35,17 +35,23 @@
     const windDirArrow = document.getElementById("hud-wind-dir-arrow");
 
     // Rotor angle elements
+    const rotorTabsContainer = document.getElementById("hud-rotor-tabs");
     const rotorArm = document.getElementById("hud-rotor-arm");
     const rotorMinTick = document.getElementById("hud-rotor-min-tick");
     const rotorMaxTick = document.getElementById("hud-rotor-max-tick");
     const rotorAngleEl = document.getElementById("hud-rotor-angle");
     const rotorEffEl = document.getElementById("hud-rotor-eff");
     const rotorLimitEl = document.getElementById("hud-rotor-limit");
-    const rotorTabs = Array.from(document.querySelectorAll(".hud-tab[data-rotor-index]"));
     const rotorDecBtn = document.getElementById("hud-rotor-dec");
     const rotorCenterBtn = document.getElementById("hud-rotor-center");
     const rotorIncBtn = document.getElementById("hud-rotor-inc");
     const rotorSlider = document.getElementById("hud-rotor-slider");
+
+    // Separate per-tower wind gauges strip (multi-tower levels)
+    const towerGaugesContainer = document.getElementById("hud-tower-gauges");
+    let builtTowerSignature = "";
+    let rotorTabs = [];
+    let towerGaugeNodes = [];
 
     // Sync slider bounds from shared CONFIG limits.
     if (rotorSlider) {
@@ -66,13 +72,68 @@
     const statusTextEl = document.getElementById("hud-status-text");
     const timerEl = document.getElementById("hud-timer");
 
-    if (onSelectRotor) {
-      for (const tab of rotorTabs) {
-        tab.addEventListener("click", () => {
-          onSelectRotor(Number(tab.dataset.rotorIndex));
-        });
-      }
+    function rebuildDynamicTowerControls(rotors) {
+      const sig = rotors.map((r) => r.id).join("|");
+      if (sig === builtTowerSignature) return;
+      builtTowerSignature = sig;
+
+      // 1. Rebuild T1..TN tabs in the Rotor Angle HUD card
+      rotorTabsContainer.innerHTML = "";
+      rotorTabs = rotors.map((rotor, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hud-tab";
+        btn.dataset.rotorIndex = String(idx);
+        btn.textContent = rotor.label;
+        if (onSelectRotor) {
+          btn.addEventListener("click", () => onSelectRotor(idx));
+        }
+        rotorTabsContainer.appendChild(btn);
+        return btn;
+      });
+
+      // 2. Rebuild separate per-tower wind-speed dial gauges strip
+      towerGaugesContainer.innerHTML = "";
+      towerGaugeNodes = rotors.map((rotor, idx) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "tower-gauge-card";
+        card.setAttribute("aria-label", `Select ${rotor.label} wind gauge`);
+        card.innerHTML = `
+          <svg viewBox="0 0 100 58" class="tower-gauge-svg" aria-hidden="true">
+            <path d="M12 50 A38 38 0 0 1 27.2 19.6" fill="none" stroke="#34d399" stroke-width="8" />
+            <path d="M29.6 17.9 A38 38 0 0 1 58.5 13.0" fill="none" stroke="#fbbf24" stroke-width="8" />
+            <path d="M61.4 13.7 A38 38 0 0 1 88 50" fill="none" stroke="#f87171" stroke-width="8" />
+            <g class="tg-needle" transform="rotate(-90 50 50)">
+              <line x1="50" y1="50" x2="50" y2="17" stroke="#f8fafc" stroke-width="3.2" stroke-linecap="round" />
+            </g>
+            <circle cx="50" cy="50" r="5" fill="#f8fafc" />
+          </svg>
+          <div class="tower-gauge-meta">
+            <div class="tower-gauge-head">
+              <span>${rotor.label}</span>
+              <span class="tg-flag"></span>
+            </div>
+            <div class="tower-gauge-speed"><span class="tg-speed">0.0</span><small>km/h</small></div>
+            <div class="tower-gauge-angle"><span class="tg-angle">0°</span> · <span class="tg-eff">100%</span></div>
+          </div>
+        `;
+        if (onSelectRotor) {
+          card.addEventListener("click", () => onSelectRotor(idx));
+        }
+        towerGaugesContainer.appendChild(card);
+
+        return {
+          card,
+          needle: card.querySelector(".tg-needle"),
+          flag: card.querySelector(".tg-flag"),
+          speed: card.querySelector(".tg-speed"),
+          angle: card.querySelector(".tg-angle"),
+          eff: card.querySelector(".tg-eff"),
+        };
+      });
     }
+
     if (onNudgeRotor) {
       rotorDecBtn.addEventListener("click", () => onNudgeRotor(-CONFIG.ROTORS.nudgeStep));
       rotorIncBtn.addEventListener("click", () => onNudgeRotor(CONFIG.ROTORS.nudgeStep));
@@ -91,13 +152,20 @@
     function setVisible(visible) {
       hud.classList.toggle("is-hidden", !visible);
       hud.setAttribute("aria-hidden", String(!visible));
+      if (!visible && towerGaugesContainer) {
+        towerGaugesContainer.classList.add("is-hidden");
+        towerGaugesContainer.setAttribute("aria-hidden", "true");
+      }
     }
 
     function update(appState) {
       const { WIND_GAUGE, ROTORS } = CONFIG;
       const level = stateApi.getLevelById(appState.selectedLevelId);
+      const rotors = appState.rotors || [];
 
-      // 1. Wind-speed gauge
+      rebuildDynamicTowerControls(rotors);
+
+      // 1. Composite wind-speed gauge
       const speed = clamp(appState.wind.speed, WIND_GAUGE.min, WIND_GAUGE.max);
       const gust = clamp(appState.wind.gustPeak, WIND_GAUGE.min, WIND_GAUGE.max);
       const needleDeg = (speed / WIND_GAUGE.max) * 180 - 90;
@@ -116,6 +184,7 @@
         status: "unbalanced",
         isEqualized: false,
         holdTime: 0,
+        holdGoal: 3.0,
       };
       if (windCard) windCard.classList.toggle("is-equalized", eq.isEqualized);
       if (eqStatusEl) {
@@ -146,9 +215,9 @@
         }
       }
 
-      if (windTowersEl && appState.rotors) {
+      if (windTowersEl && rotors.length) {
         const halfTol = eq.tolerance / 2;
-        windTowersEl.innerHTML = appState.rotors
+        windTowersEl.innerHTML = rotors
           .map((r) => {
             const dev = Math.abs(r.deviation || 0);
             const cls =
@@ -165,9 +234,49 @@
       windZoneEl.className = `hud-pill hud-pill--${zone}`;
       windDirArrow.style.transform = `rotate(${Math.round(appState.wind.direction)}deg)`;
 
+      // Separate per-tower wind-speed gauge strip (shown on Level 2+ or 4+ tower stages)
+      const showStrip =
+        appState.screen === "playing" &&
+        !(appState.completion && appState.completion.completed) &&
+        (Boolean(level.showTowerGauges) || rotors.length > 3);
+      if (towerGaugesContainer) {
+        towerGaugesContainer.classList.toggle("is-hidden", !showStrip);
+        towerGaugesContainer.setAttribute("aria-hidden", String(!showStrip));
+        if (showStrip) {
+          const halfTol = eq.tolerance / 2;
+          for (let i = 0; i < rotors.length; i += 1) {
+            const r = rotors[i];
+            const node = towerGaugeNodes[i];
+            if (!node) continue;
+            const rSpeed = clamp(r.measuredWind || 0, WIND_GAUGE.min, WIND_GAUGE.max);
+            const rDeg = (rSpeed / WIND_GAUGE.max) * 180 - 90;
+            const rTilt = Math.round(r.tiltAngle || 0);
+            const dev = r.deviation || 0;
+            const balanced = eq.isEqualized || Math.abs(dev) <= halfTol;
+
+            node.card.classList.toggle("is-selected", i === appState.selectedRotorIndex);
+            node.card.classList.toggle("is-equalized", eq.isEqualized);
+            node.needle.setAttribute("transform", `rotate(${rDeg.toFixed(1)} 50 50)`);
+            node.speed.textContent = rSpeed.toFixed(1);
+            node.angle.textContent = `${rTilt > 0 ? "+" : ""}${rTilt}°`;
+            node.eff.textContent = `${Math.round((r.efficiency || 0) * 100)}%`;
+
+            if (balanced) {
+              node.flag.textContent = "✓";
+              node.flag.className = "tg-flag tower-gauge-flag--ok";
+            } else if (dev > 0) {
+              node.flag.textContent = "▲";
+              node.flag.className = "tg-flag tower-gauge-flag--high";
+            } else {
+              node.flag.textContent = "▼";
+              node.flag.className = "tg-flag tower-gauge-flag--low";
+            }
+          }
+        }
+      }
+
       // 2. Selected tower rotor angle & mechanical limits
-      const activeRotor =
-        (appState.rotors && appState.rotors[appState.selectedRotorIndex]) || null;
+      const activeRotor = rotors[appState.selectedRotorIndex] || null;
       const tilt = activeRotor
         ? clamp(activeRotor.tiltAngle, ROTORS.minTilt, ROTORS.maxTilt)
         : clamp(appState.anemometer.tiltAngle, ROTORS.minTilt, ROTORS.maxTilt);

@@ -229,6 +229,7 @@
     function startLevel() {
       instructionsReturnScreen = "menu";
       stateApi.resetRunState(appState);
+      renderer.resizeCanvas(canvas, ctx, appState);
       windApi.recalculateReadings(appState);
       appState.wind.gustPeak = appState.wind.speed;
       appState.running = true;
@@ -240,8 +241,11 @@
       const level = stateApi.getLevelById(levelId);
       appState.rotors = rotorsApi.createInitialRotors(level);
       appState.selectedRotorIndex = 0;
+      appState.gondola.progress =
+        level.gondolaProgress !== undefined ? level.gondolaProgress : 0.375;
       appState.wind.ambientSpeed = level.windBase;
       appState.wind.direction = 0;
+      renderer.resizeCanvas(canvas, ctx, appState);
       windApi.recalculateReadings(appState);
       appState.wind.gustPeak = appState.wind.speed;
       menu.setSelectedLevel(levelId);
@@ -513,12 +517,11 @@
 
       if (appState.screen !== "playing") return;
 
-      if (event.code === "Digit1") {
-        selectRotor(0);
-      } else if (event.code === "Digit2") {
-        selectRotor(1);
-      } else if (event.code === "Digit3") {
-        selectRotor(2);
+      if (/^Digit[1-9]$/.test(event.code)) {
+        const idx = Number(event.code.replace("Digit", "")) - 1;
+        if (idx < appState.rotors.length) {
+          selectRotor(idx);
+        }
       } else if (event.code === "Tab") {
         event.preventDefault();
         selectRotor((appState.selectedRotorIndex + 1) % appState.rotors.length);

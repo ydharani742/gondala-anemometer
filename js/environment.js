@@ -35,9 +35,10 @@
    * Coordinates for terrain, stations, towers, and cable spans all derive from
    * one source of truth so rendering and future physics stay aligned.
    */
-  function buildEnvironment(width, height) {
+  function buildEnvironment(width, height, towerDefs) {
     const terrain = CONFIG.TERRAIN;
     const tram = CONFIG.TRAMWAY;
+    const activeTowerDefs = Array.isArray(towerDefs) && towerDefs.length ? towerDefs : tram.towers;
 
     const toPx = (pt) => ({
       x: pt.x * width,
@@ -80,7 +81,7 @@
     });
 
     // Build intermediate steel lattice towers resting directly on the slope.
-    const towers = tram.towers.map((def) => {
+    const towers = activeTowerDefs.map((def) => {
       const x = def.x * width;
       const groundY = getSlopeYAtNorm(def.x);
       const towerHeight = Math.max(64, height * def.height);
@@ -100,6 +101,8 @@
         topHalfW,
         armHalfW,
         bays: def.bays,
+        windFactor: def.windFactor || 1,
+        dirOffset: def.dirOffset || 0,
         anchorX: x,
         anchorY: topY,
       };

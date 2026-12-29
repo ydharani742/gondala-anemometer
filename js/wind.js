@@ -94,7 +94,12 @@
    * Safe to invoke immediately whenever a rotor angle changes (even if paused).
    */
   function recalculateReadings(appState) {
-    const towers = CONFIG.TRAMWAY.towers;
+    const level =
+      CONFIG.LEVELS.find((l) => l.id === appState.selectedLevelId) || CONFIG.LEVELS[0];
+    const towers =
+      level && Array.isArray(level.towers) && level.towers.length
+        ? level.towers
+        : CONFIG.TRAMWAY.towers;
     const rotors = appState.rotors || [];
     const ambientSpeed = appState.wind.ambientSpeed;
     const ambientDirection = appState.wind.direction;
@@ -105,9 +110,9 @@
 
     for (let i = 0; i < rotors.length; i += 1) {
       const rotor = rotors[i];
-      const towerDef = towers[i] || {};
-      const elevationFactor = towerDef.windFactor || 1;
-      const dirOffset = towerDef.dirOffset || 0;
+      const towerDef = towers[i] || rotor || {};
+      const elevationFactor = rotor.windFactor || towerDef.windFactor || 1;
+      const dirOffset = rotor.dirOffset !== undefined ? rotor.dirOffset : (towerDef.dirOffset || 0);
 
       const localWind = clamp(
         ambientSpeed * elevationFactor,

@@ -5,6 +5,14 @@
 
   const { CONFIG, environment: envApi, rotors: rotorsApi } = global.GondolaApp;
 
+  function getActiveTowerDefs(state) {
+    const levels = CONFIG.LEVELS || [];
+    const level = levels.find((l) => l.id === state.selectedLevelId) || levels[0];
+    return level && Array.isArray(level.towers) && level.towers.length
+      ? level.towers
+      : CONFIG.TRAMWAY.towers;
+  }
+
   function resizeCanvas(canvas, ctx, state) {
     const rect = canvas.getBoundingClientRect();
     const width = Math.max(1, Math.floor(rect.width));
@@ -20,7 +28,7 @@
     state.viewport.width = width;
     state.viewport.height = height;
     state.viewport.dpr = dpr;
-    state.environment = envApi.buildEnvironment(width, height);
+    state.environment = envApi.buildEnvironment(width, height, getActiveTowerDefs(state));
   }
 
   function drawSky(ctx, width, height, env) {
@@ -1005,7 +1013,7 @@
     if (width <= 0 || height <= 0) return;
 
     if (!state.environment) {
-      state.environment = envApi.buildEnvironment(width, height);
+      state.environment = envApi.buildEnvironment(width, height, getActiveTowerDefs(state));
     }
     const env = state.environment;
 

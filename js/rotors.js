@@ -70,12 +70,18 @@
    * Create one adjustable cup-rotor state object per cable-sheave tower.
    */
   function createInitialRotors(level) {
+    const towerDefs =
+      level && Array.isArray(level.towers) && level.towers.length
+        ? level.towers
+        : CONFIG.TRAMWAY.towers;
     const offsets = (level && level.initialRotorTilts) || [];
-    return CONFIG.TRAMWAY.towers.map((tower, index) => {
+    return towerDefs.map((tower, index) => {
       const tiltAngle = clampTilt(offsets[index] || 0);
       return {
         id: tower.id,
         label: tower.label,
+        windFactor: tower.windFactor || 1,
+        dirOffset: tower.dirOffset || 0,
         tiltAngle,
         phase: index * 1.1, // stagger initial cup positions visually
         sheaveWheelPhase: index * 0.7,
