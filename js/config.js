@@ -62,6 +62,43 @@
       hudBadgeBg: "rgba(248, 250, 252, 0.72)",
     }),
 
+    // Playable levels selectable from the main menu.
+    LEVELS: Object.freeze([
+      Object.freeze({
+        id: "valley",
+        number: 1,
+        name: "Calm Valley",
+        difficulty: "Easy",
+        windRange: "8–16 km/h",
+        description: "Gentle morning breeze across the lower span.",
+        previewRotorSpeed: 4.5,
+        previewSwayAmp: 0.035,
+        previewSwayFreq: 1.2,
+      }),
+      Object.freeze({
+        id: "ridge",
+        number: 2,
+        name: "Ridge Crosswind",
+        difficulty: "Medium",
+        windRange: "20–36 km/h",
+        description: "Shifting alpine gusts between towers T1 and T3.",
+        previewRotorSpeed: 9.0,
+        previewSwayAmp: 0.075,
+        previewSwayFreq: 1.8,
+      }),
+      Object.freeze({
+        id: "summit",
+        number: 3,
+        name: "Summit Gale",
+        difficulty: "Hard",
+        windRange: "38–58 km/h",
+        description: "High-altitude storm winds near the summit terminal.",
+        previewRotorSpeed: 15.0,
+        previewSwayAmp: 0.13,
+        previewSwayFreq: 2.5,
+      }),
+    ]),
+
     // Normalized terrain contours (x, y in [0..1] of viewport).
     TERRAIN: Object.freeze({
       farMountains: Object.freeze([

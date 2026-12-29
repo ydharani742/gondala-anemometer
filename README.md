@@ -6,16 +6,17 @@ Single-screen mountain aerial tramway simulation built with vanilla HTML, CSS, a
 
 ```text
 .
-├── index.html          # App shell, canvas container, controls, and HUD readouts
+├── index.html          # App shell, canvas stage, main menu & instructions overlay, HUD
 ├── css/
-│   └── styles.css      # Layout, theme tokens, and responsive styling
+│   └── styles.css      # Layout, theme tokens, menu overlay, and responsive styling
 ├── js/
-│   ├── config.js       # Shared constants, alpine color palette, terrain & tramway layout
+│   ├── config.js       # Shared constants, palette, terrain/tramway layout, and levels
 │   ├── environment.js  # Terrain, station, tower, and sagged cable geometry helpers
-│   ├── state.js        # Initial state factory and reset helper
+│   ├── state.js        # Initial state factory, level lookup, and reset helpers
 │   ├── renderer.js     # HiDPI canvas sizing and layered 2D scene rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta time
-│   └── main.js         # Entry point, update/render wiring, and input handlers
+│   ├── menu.js         # Main menu, instructions panel, and level selection controller
+│   └── main.js         # Entry point, screen flow, update/render wiring, and input
 └── README.md
 ```
 
@@ -25,10 +26,13 @@ Open `index.html` directly in any modern browser, or serve the folder with a sta
 
 ## Controls
 
-- **Space** or **Pause / Resume** button: Toggle the simulation loop
-- **R** or **Reset** button: Reset elapsed time, frame counter, and state
+- **Main Menu**: Select a level (`Calm Valley`, `Ridge Crosswind`, or `Summit Gale`), then click **Play** or open **Instructions**.
+- **Space** or **Pause / Resume**: Toggle the simulation loop while playing
+- **R** or **Reset**: Reset the current run
+- **Esc** or **Menu**: Return to the main menu (or go back from Instructions)
 
 ## Implemented Phases
 
 - **Phase 1 — Core Structure**: Responsive HiDPI HTML5 `<canvas>`, decoupled `requestAnimationFrame` loop with clamped `dt`, FPS counter, and Pause/Reset controls.
-- **Phase 2 — Mountain Environment**: Clear daytime alpine sky with subtle clouds and layered snow-capped peaks, sloped foreground terrain with conifers, `VALLEY` and `SUMMIT` terminals, three steel lattice tramway towers (`T1`–`T3`), and dual connecting cables (track and haul) with quadratic catenary sag.
+- **Phase 2 — Mountain Environment**: Clear daytime alpine sky, layered snow-capped peaks, sloped foreground terrain with conifers, `VALLEY` and `SUMMIT` terminals, three steel lattice tramway towers (`T1`–`T3`), and dual connecting cables with catenary sag.
+- **Phase 3 — Main Menu**: Translucent overlay menu over the live animated tramway backdrop with game title, **Play** button, **Instructions** screen, and interactive 3-level selection that previews each level's wind speed and sway live on the canvas.

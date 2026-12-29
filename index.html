@@ -11,13 +11,16 @@
     <header class="app-header">
       <div class="title-group">
         <h1>Gondola Anemometer</h1>
-        <span class="badge">Phase 2 &middot; Mountain Environment</span>
+        <span class="badge">Phase 3 &middot; Main Menu</span>
       </div>
-      <div class="controls">
-        <button id="toggle-pause-btn" type="button" class="btn btn-primary" aria-pressed="false">
+      <div class="controls" id="game-controls">
+        <button id="menu-btn" type="button" class="btn is-hidden">
+          Menu
+        </button>
+        <button id="toggle-pause-btn" type="button" class="btn btn-primary is-hidden" aria-pressed="false">
           Pause
         </button>
-        <button id="reset-btn" type="button" class="btn">
+        <button id="reset-btn" type="button" class="btn is-hidden">
           Reset
         </button>
       </div>
@@ -27,17 +30,76 @@
       <canvas id="game-canvas" aria-label="Gondola Anemometer simulation canvas">
         Your browser does not support the HTML5 Canvas element.
       </canvas>
+
+      <div id="menu-overlay" class="menu-overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+        <!-- Main Menu Panel -->
+        <section id="main-menu-panel" class="menu-card">
+          <div class="menu-eyebrow">Alpine Wind Telemetry</div>
+          <h2 id="menu-title" class="menu-title">Gondola Anemometer</h2>
+          <p class="menu-subtitle">
+            Monitor mountain winds along the aerial tramway and keep the gondola crossing steady.
+          </p>
+
+          <div class="level-section">
+            <div class="level-section-header">
+              <span>Select Level</span>
+              <span id="selected-level-summary" class="level-summary"></span>
+            </div>
+            <div id="level-grid" class="level-grid" role="group" aria-label="Level selection"></div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="play-btn" type="button" class="btn btn-primary btn-lg">
+              Play
+            </button>
+            <button id="instructions-btn" type="button" class="btn btn-lg">
+              Instructions
+            </button>
+          </div>
+        </section>
+
+        <!-- Instructions Panel -->
+        <section id="instructions-panel" class="menu-card menu-card--compact is-hidden" aria-labelledby="instructions-title">
+          <div class="menu-eyebrow">How to Play</div>
+          <h2 id="instructions-title" class="menu-title menu-title--sm">Instructions</h2>
+
+          <ul class="instructions-list">
+            <li>
+              <strong>Choose a Route:</strong> Pick one of three wind levels—<em>Calm Valley</em>, <em>Ridge Crosswind</em>, or <em>Summit Gale</em>—to set expected wind speeds and sway conditions.
+            </li>
+            <li>
+              <strong>Watch the Anemometer:</strong> The roof-mounted cup rotor spins faster as gusts increase across the spans between towers <code>T1</code>, <code>T2</code>, and <code>T3</code>.
+            </li>
+            <li>
+              <strong>Stay in Control:</strong> Use the toolbar or keyboard shortcuts during a run to pause, inspect conditions, reset, or return to the menu.
+            </li>
+          </ul>
+
+          <div class="shortcuts-box">
+            <div><kbd>Space</kbd> Pause / Resume</div>
+            <div><kbd>R</kbd> Reset Run</div>
+            <div><kbd>Esc</kbd> Back / Main Menu</div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="back-to-menu-btn" type="button" class="btn btn-primary btn-lg">
+              Back to Menu
+            </button>
+          </div>
+        </section>
+      </div>
     </main>
 
     <footer class="app-footer">
       <div class="hud-readout">
-        <span>Status: <strong id="status-value">Running</strong></span>
+        <span>Level: <strong id="level-value">1 · Calm Valley</strong></span>
+        <span>Status: <strong id="status-value">Menu</strong></span>
         <span>FPS: <strong id="fps-value">0</strong></span>
         <span>Time: <strong id="time-value">0.0s</strong></span>
         <span>Frame: <strong id="frame-value">0</strong></span>
       </div>
       <div class="hints">
-        <kbd>Space</kbd> Pause / Resume &nbsp;&middot;&nbsp; <kbd>R</kbd> Reset
+        <kbd>Space</kbd> Pause / Resume &nbsp;&middot;&nbsp; <kbd>R</kbd> Reset &nbsp;&middot;&nbsp; <kbd>Esc</kbd> Menu
       </div>
     </footer>
   </div>
@@ -47,6 +109,7 @@
   <script src="js/state.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>
+  <script src="js/menu.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>

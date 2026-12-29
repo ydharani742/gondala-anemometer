@@ -486,25 +486,28 @@
   }
 
   function drawOverlay(ctx, width, height, state) {
-    const { COLORS } = CONFIG;
+    const { COLORS, LEVELS } = CONFIG;
 
     ctx.save();
-    ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    const label = `CANVAS ${state.viewport.width}x${state.viewport.height} @${state.viewport.dpr.toFixed(1)}x`;
-    const metrics = ctx.measureText(label);
-    const padX = 8;
-    const boxH = 22;
+    if (state.screen === "playing") {
+      const level = LEVELS.find((l) => l.id === state.selectedLevelId) || LEVELS[0];
+      ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      const label = `LVL ${level.number}: ${level.name.toUpperCase()}  |  ${level.windRange}`;
+      const metrics = ctx.measureText(label);
+      const padX = 10;
+      const boxH = 24;
 
-    ctx.fillStyle = COLORS.hudBadgeBg;
-    ctx.beginPath();
-    ctx.roundRect(12, 12, metrics.width + padX * 2, boxH, 6);
-    ctx.fill();
+      ctx.fillStyle = COLORS.hudBadgeBg;
+      ctx.beginPath();
+      ctx.roundRect(12, 12, metrics.width + padX * 2, boxH, 6);
+      ctx.fill();
 
-    ctx.fillStyle = COLORS.textHudDark;
-    ctx.textBaseline = "middle";
-    ctx.fillText(label, 12 + padX, 12 + boxH / 2 + 0.5);
+      ctx.fillStyle = COLORS.textHudDark;
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 12 + padX, 12 + boxH / 2 + 0.5);
+    }
 
-    if (!state.running) {
+    if (state.screen === "playing" && !state.running) {
       ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
       ctx.fillRect(0, 0, width, height);
 
